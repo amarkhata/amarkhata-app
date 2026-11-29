@@ -71,6 +71,7 @@
     <input id="authPin" class="inp" type="password" maxlength="6" placeholder="৪-৬ সংখ্যার গোপন PIN">
     <button class="btn-red" onclick="submitAuth()">এগিয়ে যান</button>
     <p style="text-align:center; margin-top:14px; font-size:13px; color:#c62828; cursor:pointer;" onclick="toggleAuthMode()" id="authSwitch">নতুন অ্যাকাউন্ট খুলতে এখানে ক্লিক করুন</p>
+    <p style="text-align:center; margin-top:10px; font-size:13px; color:#555; cursor:pointer;" onclick="openModal('forgotPinModal')">🔑 PIN ভুলে গেছেন? (Forgot PIN)</p>
   </div>
 </div>
 <div id="mainApp" style="display:none;">
@@ -104,7 +105,7 @@
       <a href="https://diamondshopbd.com" target="_blank" class="promo-card promo-ds">
         <div>
           <div style="font-weight:700; font-size:14px;">💎 DiamondShopBD.com</div>
-          <div style="font-size:11px; opacity:0.9;">ফ্রি ফায়ার, পাবজি ও লাইভ রিচার্জ অ্যাপ টপ-আপ ২৪/৭ ➔</div>
+          <div style="font-size:11px; opacity:0.9;">ফ্রি ফায়ার, পাবজি ও ইন-গেইম টপআপ ২৪/৭ ➔</div>
         </div>
         <div style="font-size:24px;">🎮</div>
       </a>
@@ -242,7 +243,7 @@
 
     <div class="card">
       <h3 style="margin-bottom:8px;">🎧 সাপোর্ট ও অ্যাপ ডাউনলোড</h3>
-      <a id="apkDownloadBtn" href="https://amarkhata-app.onrender.com" target="_blank" style="display:block; background:#fff3e0; color:#e65100; padding:12px; border-radius:8px; text-decoration:none; font-weight:700; margin-bottom:8px;">📲 Download / Open Android App</a>
+      <a id="apkDownloadBtn" href="https://amarkhata-app.onrender.com/" target="_blank" style="display:block; background:#fff3e0; color:#e65100; padding:12px; border-radius:8px; text-decoration:none; font-weight:700; margin-bottom:8px;">📲 Download / Open Android App</a>
       <a href="https://t.me/ShykatAllinOneBot" target="_blank" style="display:block; background:#e1f5fe; color:#0277bd; padding:12px; border-radius:8px; text-decoration:none; font-weight:700; margin-bottom:8px;">✈️ Telegram Official Support (@ShykatAllinOneBot)</a>
       <a href="https://wa.me/8801871682222" target="_blank" style="display:block; background:#e8f5e9; color:#2e7d32; padding:12px; border-radius:8px; text-decoration:none; font-weight:700;">📞 WhatsApp Direct Support (01871682222)</a>
     </div>
@@ -321,6 +322,16 @@
   <button class="btn-red" onclick="submitChangePin()">PIN আপডেট করুন</button>
   <button class="inp" onclick="closeModal('changePinModal')">বন্ধ করুন</button>
 </div></div>
+
+<div id="forgotPinModal" class="modal"><div class="modal-box">
+  <h3>🔐 PIN রিসেট রিকোয়েস্ট</h3>
+  <p style="font-size:12px; color:#666; margin-bottom:6px;">আপনার রেজিস্টার্ড মোবাইল নম্বর ও User ID দিয়ে নতুন PIN সেট করুন:</p>
+  <input id="fpPhone" class="inp" type="tel" placeholder="মোবাইল নম্বর (১১ ডিজিট)">
+  <input id="fpUid" class="inp" placeholder="User ID (যেমন: AK123456)">
+  <input id="fpNewPin" class="inp" type="password" maxlength="6" placeholder="নতুন ৪-৬ সংখ্যার PIN দিন">
+  <button class="btn-red" onclick="submitForgotPin()">রিকোয়েস্ট পাঠান</button>
+  <button class="inp" onclick="closeModal('forgotPinModal')">বন্ধ করুন</button>
+</div></div>
 <script>
 let authMode = 'login';
 let currentUser = localStorage.getItem('ak_uid') || '';
@@ -352,6 +363,25 @@ async function submitAuth() {
   localStorage.setItem('ak_uid', data.user_id);
   currentUser = data.user_id;
   initApp();
+}
+
+async function submitForgotPin() {
+  const res = await fetch('/api/forgot_pin', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      phone: document.getElementById('fpPhone').value,
+      user_id: document.getElementById('fpUid').value,
+      new_pin: document.getElementById('fpNewPin').value
+    })
+  });
+  const d = await res.json();
+  alert(d.msg);
+  if (d.ok) {
+    document.getElementById('fpPhone').value = '';
+    document.getElementById('fpUid').value = '';
+    document.getElementById('fpNewPin').value = '';
+    closeModal('forgotPinModal');
+  }
 }
 
 async function initApp() {
@@ -399,6 +429,7 @@ async function loadDashboard() {
   renderRecharges();
   renderPacks();
 }
+
 function verifyPinIfLocked() {
   if (appData && appData.user.pin_lock === 1) {
     const entered = prompt("🔐 সিকিউরিটি লক চালু আছে! আপনার গোপন PIN দিন:");
@@ -476,7 +507,6 @@ function renderPacks() {
     </div>
   `).join('') || '<p style="text-align:center; color:#888; padding:14px; font-size:12px;">এই অপারেটরে এখনো কোনো অফার যোগ করা হয়নি।</p>';
 }
-
 function renderParties() {
   const q = document.getElementById('searchInp').value.toLowerCase();
   const list = appData.parties.filter(p => p.name.toLowerCase().includes(q) || p.phone.includes(q));
@@ -511,6 +541,7 @@ function renderRecharges() {
     </div>`;
   }).join('');
 }
+
 function switchPage(pageId, el) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById(pageId).classList.add('active');
