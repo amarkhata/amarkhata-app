@@ -22,6 +22,7 @@ c.execute('''CREATE TABLE IF NOT EXISTS users (
     balance REAL DEFAULT 0,
     plan TEXT DEFAULT 'Free',
     plan_expiry INTEGER DEFAULT 0,
+    pin_lock INTEGER DEFAULT 0,
     created_at TEXT
 )''')
 
@@ -64,14 +65,25 @@ c.execute('''CREATE TABLE IF NOT EXISTS cashbox (
     created_at TEXT
 )''')
 
+c.execute('''CREATE TABLE IF NOT EXISTS recharge_packs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    operator TEXT,
+    category TEXT,
+    title TEXT,
+    validity TEXT,
+    price INTEGER
+)''')
+
 c.execute('''CREATE TABLE IF NOT EXISTS recharges (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id TEXT,
     operator TEXT,
     number TEXT,
     amount INTEGER,
+    pack_title TEXT DEFAULT 'Direct Recharge',
     status TEXT DEFAULT 'Processing',
-    created_at TEXT
+    created_at TEXT,
+    order_date TEXT DEFAULT ''
 )''')
 
 c.execute('''CREATE TABLE IF NOT EXISTS deposits (
@@ -86,7 +98,68 @@ c.execute('''CREATE TABLE IF NOT EXISTS deposits (
     created_at TEXT
 )''')
 
+c.execute('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, val TEXT)')
 conn.commit()
+
+for col_sql in [
+    "ALTER TABLE users ADD COLUMN pin_lock INTEGER DEFAULT 0",
+    "ALTER TABLE recharges ADD COLUMN pack_title TEXT DEFAULT 'Direct Recharge'",
+    "ALTER TABLE recharges ADD COLUMN order_date TEXT DEFAULT ''"
+]:
+    try:
+        c.execute(col_sql)
+        conn.commit()
+    except Exception:
+        pass
+
+# স্ক্রিনশট অনুযায়ী ডিফল্ট রিচার্জ প্যাকসমূহ (প্রথমবার অটো লোড হবে)
+c.execute("SELECT COUNT(*) FROM recharge_packs")
+if c.fetchone()[0] == 0:
+    DEFAULT_PACKS = [
+        ("Airtel", "bundle", "২ জিবি + ৪০ মিনিট 2GB+40 Minutes", "৩ দিন", 79),
+        ("Airtel", "bundle", "৩ জিবি + ৬০ মিনিট 3GB+60 Minutes", "৭ দিন", 109),
+        ("Airtel", "bundle", "৫ জিবি + ১৫০ মিনিট 5 GB + 150 Minutes", "৭ দিন", 149),
+        ("Airtel", "internet", "২ জিবি 2 GB", "২৪ ঘণ্টা", 59),
+        ("Airtel", "internet", "১ জিবি 1 GB", "৭ দিন", 98),
+        ("Airtel", "minute", "২৫ মিনিট 25 Minutes", "২৪ ঘণ্টা", 19),
+        ("Airtel", "minute", "৪৫ মিনিট 45 Minutes", "৪৮ ঘণ্টা", 29),
+        ("Airtel", "callrate", "1 Poisa/Second (1 second pulse)", "৩ দিন", 38),
+        ("Robi", "bundle", "১.৫ জিবি + ১০০ মিনিট 1.5GB+100Min", "৭ দিন", 107),
+        ("Robi", "bundle", "৩ জিবি + ১২০ মিনিট 3GB+120Min", "৭ দিন", 147),
+        ("Robi", "bundle", "৬ জিবি + ১০০ মিনিট 6GB+100 Minutes", "৭ দিন", 179),
+        ("Robi", "internet", "৩ জিবি 3GB, 72 Hours", "৭২ ঘণ্টা", 98),
+        ("Robi", "internet", "৪ জিবি 4 GB", "৭ দিন", 148),
+        ("Robi", "minute", "২২ মিনিট 22 Minutes", "২৪ ঘণ্টা", 19),
+        ("Robi", "minute", "৪৫ মিনিট 45 Minutes", "২৪ ঘণ্টা", 29),
+        ("Robi", "callrate", "1 Poisa/Second (1 second pulse)", "৩ দিন", 38),
+        ("Robi", "callrate", "৯৯.০ পয়সা/মিনিট 99 Poisha/Minute", "৩ দিন", 44),
+        ("Grameenphone", "bundle", "২ জিবি + ৫০ মিনিট", "৭ দিন", 119),
+        ("Grameenphone", "internet", "৩ জিবি ইন্টারনেট", "৭ দিন", 129),
+        ("Banglalink", "bundle", "৩ জিবি + ৮০ মিনিট", "৭ দিন", 115),
+        ("Teletalk", "internet", "২ জিবি ইন্টারনেট", "৭ দিন", 58)
+    ]
+    c.executemany("INSERT INTO recharge_packs (operator, category, title, validity, price) VALUES (?, ?, ?, ?, ?)", DEFAULT_PACKS)
+    conn.commit()
+
+def get_setting(k, d):
+    c.execute("SELECT val FROM settings WHERE key = ?", (k,))
+    r = c.fetchone()
+    return r[0] if r else d
+
+def set_setting(k, v):
+    c.execute("INSERT OR REPLACE INTO settings (key, val) VALUES (?, ?)", (k, v))
+    conn.commit()
+
+def auto_backup_loop():
+    while True:
+        time.sleep(86400)
+        if get_setting("auto_backup", "on") == "on":
+            try:
+                if os.path.exists('amarkhata.db'):
+                    with open('amarkhata.db', 'rb') as f:
+                        bot.send_document(ADMIN_ID, f, caption="🔄 **Daily Auto AmarKhata Backup (24h)**", parse_mode="Markdown")
+            except Exception:
+                pass
 
 def gen_uid():
     while True:
@@ -97,15 +170,15 @@ def gen_uid():
 
 def get_user_bal(uid):
     c.execute("SELECT balance FROM users WHERE user_id = ?", (uid,))
-    row = c.fetchone()
-    return row[0] if row else 0.0
+    r = c.fetchone()
+    return r[0] if r else 0.0
 
 def check_plan_active(uid):
     c.execute("SELECT plan, plan_expiry FROM users WHERE user_id = ?", (uid,))
-    row = c.fetchone()
-    if not row:
+    r = c.fetchone()
+    if not r:
         return "Free", 0
-    plan, exp = row
+    plan, exp = r
     if plan != "Free" and exp < int(time.time()):
         c.execute("UPDATE users SET plan = 'Free', plan_expiry = 0 WHERE user_id = ?", (uid,))
         conn.commit()
@@ -126,7 +199,7 @@ def api_auth():
     if len(phone) < 11 or len(pin) < 4:
         return jsonify({"ok": False, "msg": "সঠিক মোবাইল নম্বর ও কমপক্ষে ৪ সংখ্যার PIN দিন!"})
 
-    c.execute("SELECT user_id, name, phone, balance, plan, plan_expiry FROM users WHERE phone = ?", (phone,))
+    c.execute("SELECT user_id, pin FROM users WHERE phone = ?", (phone,))
     existing = c.fetchone()
 
     if mode == "register":
@@ -134,7 +207,7 @@ def api_auth():
             return jsonify({"ok": False, "msg": "এই নম্বরে আগেই অ্যাকাউন্ট খোলা আছে! লগইন করুন।"})
         uid = gen_uid()
         now_s = time.strftime("%Y-%m-%d %H:%M")
-        c.execute("INSERT INTO users (user_id, name, phone, pin, balance, plan, plan_expiry, created_at) VALUES (?, ?, ?, ?, 0, 'Free', 0, ?)", (uid, name, phone, pin, now_s))
+        c.execute("INSERT INTO users (user_id, name, phone, pin, balance, plan, plan_expiry, pin_lock, created_at) VALUES (?, ?, ?, ?, 0, 'Free', 0, 0, ?)", (uid, name, phone, pin, now_s))
         c.execute("INSERT INTO businesses (user_id, biz_name, is_primary) VALUES (?, ?, 1)", (uid, name))
         conn.commit()
         try:
@@ -145,14 +218,37 @@ def api_auth():
     else:
         if not existing:
             return jsonify({"ok": False, "msg": "এই নম্বরে কোনো অ্যাকাউন্ট নেই! নতুন অ্যাকাউন্ট খুলুন।"})
-        c.execute("SELECT pin FROM users WHERE phone = ?", (phone,))
-        if c.fetchone()[0] != pin:
+        if existing[1] != pin:
             return jsonify({"ok": False, "msg": "ভুল PIN দিয়েছেন!"})
         return jsonify({"ok": True, "user_id": existing[0]})
 
+@app.route('/api/security', methods=['POST'])
+def api_security():
+    d = request.json
+    uid = d.get("user_id")
+    action = d.get("action")
+    if action == "toggle_lock":
+        lock_val = 1 if d.get("pin_lock") else 0
+        c.execute("UPDATE users SET pin_lock = ? WHERE user_id = ?", (lock_val, uid))
+        conn.commit()
+        return jsonify({"ok": True})
+    elif action == "change_pin":
+        old_p = d.get("old_pin", "").strip()
+        new_p = d.get("new_pin", "").strip()
+        if len(new_p) < 4:
+            return jsonify({"ok": False, "msg": "নতুন PIN কমপক্ষে ৪ সংখ্যার হতে হবে!"})
+        c.execute("SELECT pin FROM users WHERE user_id = ?", (uid,))
+        r = c.fetchone()
+        if not r or r[0] != old_p:
+            return jsonify({"ok": False, "msg": "বর্তমান PIN ভুল দিয়েছেন!"})
+        c.execute("UPDATE users SET pin = ? WHERE user_id = ?", (new_p, uid))
+        conn.commit()
+        return jsonify({"ok": True, "msg": "PIN সফলভাবে পরিবর্তন হয়েছে!"})
+    return jsonify({"ok": False, "msg": "Invalid request"})
+
 @app.route('/api/dashboard/<uid>')
 def api_dashboard(uid):
-    c.execute("SELECT user_id, name, phone, balance FROM users WHERE user_id = ?", (uid,))
+    c.execute("SELECT user_id, name, phone, balance, pin_lock, pin FROM users WHERE user_id = ?", (uid,))
     u = c.fetchone()
     if not u:
         return jsonify({"ok": False})
@@ -176,12 +272,15 @@ def api_dashboard(uid):
     c.execute("SELECT COALESCE(SUM(CASE WHEN tx_type='in' THEN amount ELSE -amount END), 0) FROM cashbox WHERE user_id = ? AND biz_id = ?", (uid, active_biz))
     cash_bal = c.fetchone()[0]
 
-    c.execute("SELECT id, operator, number, amount, status, created_at FROM recharges WHERE user_id = ? ORDER BY id DESC LIMIT 15", (uid,))
-    recharges = [{"id": r[0], "op": r[1], "num": r[2], "amt": r[3], "status": r[4], "date": r[5]} for r in c.fetchall()]
+    c.execute("SELECT id, operator, number, amount, pack_title, status, created_at FROM recharges WHERE user_id = ? ORDER BY id DESC LIMIT 20", (uid,))
+    recharges = [{"id": r[0], "op": r[1], "num": r[2], "amt": r[3], "pack": r[4], "status": r[5], "date": r[6]} for r in c.fetchall()]
+
+    c.execute("SELECT id, operator, category, title, validity, price FROM recharge_packs ORDER BY price ASC")
+    packs = [{"id": r[0], "op": r[1], "cat": r[2], "title": r[3], "val": r[4], "price": r[5]} for r in c.fetchall()]
 
     return jsonify({
         "ok": True,
-        "user": {"id": u[0], "name": u[1], "phone": u[2], "balance": u[3], "plan": plan, "expiry": exp_str},
+        "user": {"id": u[0], "name": u[1], "phone": u[2], "balance": u[3], "pin_lock": u[4], "pin": u[5], "plan": plan, "expiry": exp_str},
         "businesses": biz_list,
         "active_biz": active_biz,
         "parties": parties,
@@ -189,9 +288,9 @@ def api_dashboard(uid):
         "total_debo": total_debo,
         "cash_bal": cash_bal,
         "cash_logs": cash_logs,
-        "recharges": recharges
+        "recharges": recharges,
+        "packs": packs
     })
-
 @app.route('/api/add_business', methods=['POST'])
 def api_add_business():
     d = request.json
@@ -223,6 +322,7 @@ def api_add_party():
     c.execute("INSERT INTO parties (user_id, biz_id, name, phone, type, balance, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?)", (uid, biz_id, name, phone, ptype, int(time.time())))
     conn.commit()
     return jsonify({"ok": True})
+
 @app.route('/api/party_tx', methods=['POST'])
 def api_party_tx():
     d = request.json
@@ -307,6 +407,7 @@ def api_recharge():
     op = d.get("operator")
     num = d.get("number", "").strip()
     amt = int(d.get("amount", 0))
+    pack_title = d.get("pack_title", "Direct Amount Recharge")
 
     if len(num) != 11 or not num.isdigit() or amt < 10:
         return jsonify({"ok": False, "msg": "১১ ডিজিটের সঠিক মোবাইল নম্বর ও সর্বনিম্ন ১০ টাকা দিন!"})
@@ -316,8 +417,9 @@ def api_recharge():
         return jsonify({"ok": False, "msg": "ওয়ালেটে পর্যাপ্ত ব্যালেন্স নেই! আগে Add Money করুন।"})
 
     now_s = time.strftime("%d %b %I:%M %p")
+    today_s = time.strftime("%Y-%m-%d")
     c.execute("UPDATE users SET balance = balance - ? WHERE user_id = ?", (amt, uid))
-    c.execute("INSERT INTO recharges (user_id, operator, number, amount, status, created_at) VALUES (?, ?, ?, ?, 'Processing', ?)", (uid, op, num, amt, now_s))
+    c.execute("INSERT INTO recharges (user_id, operator, number, amount, pack_title, status, created_at, order_date) VALUES (?, ?, ?, ?, ?, 'Processing', ?, ?)", (uid, op, num, amt, pack_title, now_s, today_s))
     rec_id = c.lastrowid
     conn.commit()
 
@@ -331,6 +433,7 @@ def api_recharge():
         f"• User ID: `{uid}`\n"
         f"• অপারেটর: **{op}**\n"
         f"• নম্বর: `{num}`\n"
+        f"• প্যাকেজ: **{pack_title}**\n"
         f"• অ্যামাউন্ট: **{amt} TK**\n\n"
         f"রিচার্জ সম্পন্ন করে নিচের **Success** বাটনে চাপুন:"
     )
@@ -371,18 +474,120 @@ def api_buy_sub():
 @bot.message_handler(commands=['start', 'admin'])
 def tg_admin_panel(m):
     if m.from_user.id != ADMIN_ID:
-        bot.reply_to(m, "স্বাগতম! আপনার AmarKhata ওয়ালেট ব্যালেন্স চেক বা রিচার্জ করতে আমাদের অ্যাপ ব্যবহার করুন।")
+        bot.reply_to(m, "স্বাগতম! আপনার AmarKhata ওয়ালেট ও রিচার্জ ব্যবহার করতে আমাদের অ্যাপ ওপেন করুন।")
         return
+    bk_stat = "🟢 ON (24h)" if get_setting("auto_backup", "on") == "on" else "🔴 OFF"
     msg = (
         "👑 **AmarKhata অ্যাডমিন ওয়ালেট কন্ট্রোল প্যানেল:**\n\n"
-        "📌 **সব কমান্ডসমূহ:**\n"
-        "1️⃣ ইউজার ব্যালেন্স চেক: `/balance USER_ID` (যেমন: `/balance AK123456`)\n"
+        f"• অটো ব্যাকআপ: **{bk_stat}**\n\n"
+        "📌 **ওয়ালেট ও ইউজার কমান্ড:**\n"
+        "1️⃣ ইউজার ব্যালেন্স চেক: `/balance USER_ID`\n"
         "2️⃣ ব্যালেন্স যোগ: `/addbalance USER_ID AMOUNT`\n"
         "3️⃣ ব্যালেন্স বিয়োগ: `/cutbalance USER_ID AMOUNT`\n"
         "4️⃣ সব ইউজার ও ব্যালেন্স: `/users`\n"
-        "5️⃣ ডাটাবেস ব্যাকআপ: `/backup`"
+        "5️⃣ আজকের রিচার্জ রিপোর্ট: `/sales`\n\n"
+        "📱 **রিচার্জ প্যাক কন্ট্রোল (কোড ছাড়াই):**\n"
+        "6️⃣ সব প্যাক ও ID দেখতে: `/packs`\n"
+        "7️⃣ নতুন প্যাক যোগ: `/addpack অপারেটর ক্যাটাগরি মেয়াদ দাম টাইটেল`\n"
+        "   *(ক্যাটাগরি: `bundle`, `internet`, `minute`, `callrate`)*\n"
+        "8️⃣ প্যাকের দাম বদল: `/editpack ID নতুন_দাম`\n"
+        "9️⃣ প্যাক ডিলিট: `/delpack ID`\n\n"
+        "💾 ব্যাকআপ: `/backup` | `/autobackup_on` | `/autobackup_off`"
     )
     bot.reply_to(m, msg, parse_mode="Markdown")
+
+@bot.message_handler(commands=['packs'])
+def tg_list_packs(m):
+    if m.from_user.id != ADMIN_ID:
+        return
+    c.execute("SELECT id, operator, category, title, validity, price FROM recharge_packs ORDER BY operator, category, price")
+    rows = c.fetchall()
+    if not rows:
+        bot.reply_to(m, "📭 কোনো রিচার্জ প্যাক নেই!")
+        return
+    msg = "📱 **বর্তমান রিচার্জ প্যাক তালিকা:**\n\n"
+    for pid, op, cat, title, val, price in rows:
+        msg += f"• ID:`{pid}` | **{op}** [{cat}] — {title} ({val}) = **{price}৳**\n"
+    if len(msg) > 4000:
+        for i in range(0, len(msg), 4000):
+            bot.send_message(ADMIN_ID, msg[i:i+4000], parse_mode="Markdown")
+    else:
+        bot.reply_to(m, msg, parse_mode="Markdown")
+
+@bot.message_handler(commands=['addpack'])
+def tg_add_pack(m):
+    if m.from_user.id != ADMIN_ID:
+        return
+    try:
+        # নিয়ম: /addpack Robi bundle 7দিন 149 5GB+150Min
+        _, op, cat, val, price_str, title = m.text.strip().split(None, 5)
+        op_map = {"robi": "Robi", "airtel": "Airtel", "gp": "Grameenphone", "grameenphone": "Grameenphone", "bl": "Banglalink", "banglalink": "Banglalink", "teletalk": "Teletalk"}
+        op_clean = op_map.get(op.lower(), op)
+        cat_clean = cat.lower()
+        if cat_clean not in ("bundle", "internet", "minute", "callrate"):
+            bot.reply_to(m, "❌ ক্যাটাগরি অবশ্যই `bundle`, `internet`, `minute` অথবা `callrate` হতে হবে!", parse_mode="Markdown")
+            return
+        price = int(price_str)
+        c.execute("INSERT INTO recharge_packs (operator, category, title, validity, price) VALUES (?, ?, ?, ?, ?)", (op_clean, cat_clean, title.strip(), val.strip(), price))
+        conn.commit()
+        bot.reply_to(m, f"✅ নতুন রিচার্জ প্যাক যুক্ত হয়েছে!\n• ID: `{c.lastrowid}`\n• **{op_clean}** [{cat_clean}]\n• {title.strip()} ({val.strip()}) — **{price} TK**", parse_mode="Markdown")
+    except Exception:
+        bot.reply_to(m, "❌ নিয়ম:\n`/addpack অপারেটর ক্যাটাগরি মেয়াদ দাম টাইটেল`\nউদাহরণ:\n`/addpack Robi bundle 7দিন 149 5GB + 150 Minutes`", parse_mode="Markdown")
+
+@bot.message_handler(commands=['editpack'])
+def tg_edit_pack(m):
+    if m.from_user.id != ADMIN_ID:
+        return
+    try:
+        _, pid_str, new_price_str = m.text.strip().split()
+        pid, new_price = int(pid_str), int(new_price_str)
+        c.execute("UPDATE recharge_packs SET price = ? WHERE id = ?", (new_price, pid))
+        if c.rowcount == 0:
+            bot.reply_to(m, "❌ এই ID-তে কোনো প্যাক পাওয়া যায়নি!")
+            return
+        conn.commit()
+        bot.reply_to(m, f"✅ প্যাক ID `{pid}` এর নতুন দাম **{new_price} TK** আপডেট হয়েছে!", parse_mode="Markdown")
+    except Exception:
+        bot.reply_to(m, "❌ নিয়ম: `/editpack প্যাক_ID নতুন_দাম` (যেমন: `/editpack 5 95`)", parse_mode="Markdown")
+
+@bot.message_handler(commands=['delpack'])
+def tg_del_pack(m):
+    if m.from_user.id != ADMIN_ID:
+        return
+    try:
+        _, pid_str = m.text.strip().split()
+        pid = int(pid_str)
+        c.execute("DELETE FROM recharge_packs WHERE id = ?", (pid,))
+        if c.rowcount == 0:
+            bot.reply_to(m, "❌ এই ID-তে কোনো প্যাক পাওয়া যায়নি!")
+            return
+        conn.commit()
+        bot.reply_to(m, f"🗑️ প্যাক ID `{pid}` ডিলিট করা হয়েছে!", parse_mode="Markdown")
+    except Exception:
+        bot.reply_to(m, "❌ নিয়ম: `/delpack প্যাক_ID` (যেমন: `/delpack 5`)", parse_mode="Markdown")
+
+@bot.message_handler(commands=['sales'])
+def tg_sales(m):
+    if m.from_user.id != ADMIN_ID:
+        return
+    today_s = time.strftime("%Y-%m-%d")
+    c.execute("SELECT COUNT(*), COALESCE(SUM(amount), 0) FROM recharges WHERE status = 'Success' AND order_date = ?", (today_s,))
+    t_cnt, t_amt = c.fetchone()
+    c.execute("SELECT COUNT(*), COALESCE(SUM(amount), 0) FROM recharges WHERE status = 'Success'")
+    a_cnt, a_amt = c.fetchone()
+    bot.reply_to(m, f"📊 **সফল রিচার্জ রিপোর্ট ({today_s}):**\n\n📅 আজকের সফল রিচার্জ: **{t_cnt} টি** (**{t_amt} TK**)\n📈 সর্বমোট সফল রিচার্জ: **{a_cnt} টি** (**{a_amt} TK**)", parse_mode="Markdown")
+
+@bot.message_handler(commands=['autobackup_on'])
+def tg_bk_on(m):
+    if m.from_user.id == ADMIN_ID:
+        set_setting("auto_backup", "on")
+        bot.reply_to(m, "🟢 **অটো ব্যাকআপ (24h) চালু হয়েছে!**")
+
+@bot.message_handler(commands=['autobackup_off'])
+def tg_bk_off(m):
+    if m.from_user.id == ADMIN_ID:
+        set_setting("auto_backup", "off")
+        bot.reply_to(m, "🔴 **অটো ব্যাকআপ বন্ধ করা হয়েছে!**")
 
 @bot.message_handler(commands=['balance'])
 def tg_check_bal(m):
@@ -479,33 +684,3 @@ def tg_cb(call):
 
     elif data.startswith("rec_ok_"):
         rec_id = int(data.split("_")[2])
-        c.execute("SELECT user_id, operator, number, amount, status FROM recharges WHERE id = ?", (rec_id,))
-        row = c.fetchone()
-        if not row or row[4] != "Processing":
-            bot.edit_message_text("⚠️ এই রিচার্জ অর্ডারটি আগেই আপডেট করা হয়েছে।", ADMIN_ID, call.message.message_id)
-            return
-        uid, op, num, amt, _ = row
-        c.execute("UPDATE recharges SET status = 'Success' WHERE id = ?", (rec_id,))
-        conn.commit()
-        bot.edit_message_text(f"✅ **Recharge Success (#{rec_id})!**\n`{op}` - `{num}` ({amt} TK) কাস্টমারের অ্যাপে Success দেখানো হচ্ছে।", ADMIN_ID, call.message.message_id, parse_mode="Markdown")
-
-    elif data.startswith("rec_no_"):
-        rec_id = int(data.split("_")[2])
-        c.execute("SELECT user_id, amount, status FROM recharges WHERE id = ?", (rec_id,))
-        row = c.fetchone()
-        if not row or row[2] != "Processing":
-            bot.edit_message_text("⚠️ এই রিচার্জ অর্ডারটি আগেই আপডেট করা হয়েছে।", ADMIN_ID, call.message.message_id)
-            return
-        uid, amt, _ = row
-        c.execute("UPDATE recharges SET status = 'Cancelled' WHERE id = ?", (rec_id,))
-        c.execute("UPDATE users SET balance = balance + ? WHERE user_id = ?", (amt, uid))
-        conn.commit()
-        bot.edit_message_text(f"❌ **Cancelled & Refunded!** `{uid}` কে **{amt} TK** ফেরত দেওয়া হয়েছে।", ADMIN_ID, call.message.message_id, parse_mode="Markdown")
-
-def run_bot():
-    bot.infinity_polling(skip_pending=True)
-
-if __name__ == "__main__":
-    threading.Thread(target=run_bot, daemon=True).start()
-    port = int(os.environ.get("PORT", 8080))
-    app.run(host="0.0.0.0", port=port)
