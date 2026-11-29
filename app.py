@@ -3,10 +3,8 @@ from flask import Flask, render_template, request, jsonify
 import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton
 
-# ================= আপনার টেলিগ্রাম বট তথ্য =================
 BOT_TOKEN = "9055363036:AAFyjBS8mXGBUjwtme8Scs95VodDZYqIdjw"
 ADMIN_ID = 7086003511
-# ========================================================
 
 bot = telebot.TeleBot(BOT_TOKEN)
 app = Flask(__name__)
@@ -100,7 +98,6 @@ c.execute('''CREATE TABLE IF NOT EXISTS deposits (
 
 c.execute('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, val TEXT)')
 conn.commit()
-
 for col_sql in [
     "ALTER TABLE users ADD COLUMN pin_lock INTEGER DEFAULT 0",
     "ALTER TABLE recharges ADD COLUMN pack_title TEXT DEFAULT 'Direct Recharge'",
@@ -112,7 +109,6 @@ for col_sql in [
     except Exception:
         pass
 
-# স্ক্রিনশট অনুযায়ী ডিফল্ট রিচার্জ প্যাকসমূহ (প্রথমবার অটো লোড হবে)
 c.execute("SELECT COUNT(*) FROM recharge_packs")
 if c.fetchone()[0] == 0:
     DEFAULT_PACKS = [
@@ -354,7 +350,6 @@ def api_cash_tx():
     c.execute("INSERT INTO cashbox (user_id, biz_id, tx_type, amount, note, created_at) VALUES (?, ?, ?, ?, ?, ?)", (uid, biz_id, tx_type, amt, note, now_s))
     conn.commit()
     return jsonify({"ok": True})
-
 @app.route('/api/deposit', methods=['POST'])
 def api_deposit():
     d = request.json
@@ -519,7 +514,6 @@ def tg_add_pack(m):
     if m.from_user.id != ADMIN_ID:
         return
     try:
-        # নিয়ম: /addpack Robi bundle 7দিন 149 5GB+150Min
         _, op, cat, val, price_str, title = m.text.strip().split(None, 5)
         op_map = {"robi": "Robi", "airtel": "Airtel", "gp": "Grameenphone", "grameenphone": "Grameenphone", "bl": "Banglalink", "banglalink": "Banglalink", "teletalk": "Teletalk"}
         op_clean = op_map.get(op.lower(), op)
@@ -565,7 +559,6 @@ def tg_del_pack(m):
         bot.reply_to(m, f"🗑️ প্যাক ID `{pid}` ডিলিট করা হয়েছে!", parse_mode="Markdown")
     except Exception:
         bot.reply_to(m, "❌ নিয়ম: `/delpack প্যাক_ID` (যেমন: `/delpack 5`)", parse_mode="Markdown")
-
 @bot.message_handler(commands=['sales'])
 def tg_sales(m):
     if m.from_user.id != ADMIN_ID:
@@ -655,7 +648,6 @@ def tg_backup(m):
         return
     with open('amarkhata.db', 'rb') as f:
         bot.send_document(ADMIN_ID, f, caption="💾 **AmarKhata Full Database Backup!**", parse_mode="Markdown")
-
 @bot.callback_query_handler(func=lambda call: True)
 def tg_cb(call):
     if call.from_user.id != ADMIN_ID:
@@ -684,3 +676,39 @@ def tg_cb(call):
 
     elif data.startswith("rec_ok_"):
         rec_id = int(data.split("_")[2])
+        c.execute("SELECT user_id, operator, number, amount, status FROM recharges WHERE id = ?", (rec_id,))
+        row = c.fetchone()
+        if not row or row[4] != "Processing":
+            bot.edit_message_text("⚠️ এই রিচার্জ অর্ডারটি আগেই আপডেট করা হয়েছে।", ADMIN_ID, call.message.message_id)
+            return
+        uid, op, num, amt, _ = row
+        c.execute("UPDATE recharges SET status = 'Success' WHERE id = ?", (rec_id,))
+        conn.commit()
+        bot.edit_message_text(f"✅ **Recharge Success (#{rec_id})!**\n`{op}` - `{num}` ({amt} TK) কাস্টমারের অ্যাপে Success দেখানো হচ্ছে।", ADMIN_ID, call.message.message_id, parse_mode="Markdown")
+
+    elif data.startswith("rec_no_"):
+        rec_id = int(data.split("_")[2])
+        c.execute("SELECT user_id, amount, status FROM recharges WHERE id = ?", (rec_id,))
+        row = c.fetchone()
+        if not row or row[2] != "Processing":
+            bot.edit_message_text("⚠️ এই রিচার্জ অর্ডারটি আগেই আপডেট করা হয়েছে।", ADMIN_ID, call.message.message_id)
+            return
+        uid, amt, _ = row
+        c.execute("UPDATE recharges SET status = 'Cancelled' WHERE id = ?", (rec_id,))
+        c.execute("UPDATE users SET balance = balance + ? WHERE user_id = ?", (amt, uid))
+        conn.commit()
+        bot.edit_message_text(f"❌ **Cancelled & Refunded!** `{uid}` কে **{amt} TK** ফেরত দেওয়া হয়েছে।", ADMIN_ID, call.message.message_id, parse_mode="Markdown")
+
+def run_bot():
+    try:
+        bot.remove_webhook()
+        time.sleep(2)
+    except Exception:
+        pass
+    bot.infinity_polling(skip_pending=True)
+
+if __name__ == "__main__":
+    threading.Thread(target=run_bot, daemon=True).start()
+    threading.Thread(target=auto_backup_loop, daemon=True).start()
+    port = int(os.environ.get("PORT", 8080))
+    app.run(host="0.0.0.0", port=port)
