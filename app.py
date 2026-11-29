@@ -111,7 +111,7 @@ for col_sql in [
         pass
 
 c.execute("SELECT COUNT(*) FROM recharge_packs")
-if c.fetchone() == 0:
+if c.fetchone()[0] == 0:
     DEFAULT_PACKS = [
         ("Airtel", "bundle", "২ জিবি + ৪০ মিনিট 2GB+40 Minutes", "৩ দিন", 79),
         ("Airtel", "bundle", "৩ জিবি + ৬০ মিনিট 3GB+60 Minutes", "৭ দিন", 109),
@@ -141,7 +141,7 @@ if c.fetchone() == 0:
 def get_setting(k, d):
     c.execute("SELECT val FROM settings WHERE key = ?", (k,))
     r = c.fetchone()
-    return r if r else d
+    return r[0] if r else d
 
 def set_setting(k, v):
     c.execute("INSERT OR REPLACE INTO settings (key, val) VALUES (?, ?)", (k, v))
@@ -175,14 +175,14 @@ def gen_uid():
 def get_user_bal(uid):
     c.execute("SELECT balance FROM users WHERE user_id = ?", (uid,))
     r = c.fetchone()
-    return r if r else 0.0
+    return r[0] if r else 0.0
 
 def check_plan_active(uid):
     c.execute("SELECT plan, plan_expiry FROM users WHERE user_id = ?", (uid,))
     r = c.fetchone()
     if not r:
         return "Free", 0
-    plan, exp = r
+    plan, exp = r[0], r[1]
     if plan != "Free" and exp < int(time.time()):
         c.execute("UPDATE users SET plan = 'Free', plan_expiry = 0 WHERE user_id = ?", (uid,))
         conn.commit()
@@ -222,9 +222,40 @@ def api_auth():
     else:
         if not existing:
             return jsonify({"ok": False, "msg": "এই নম্বরে কোনো অ্যাকাউন্ট নেই! নতুন অ্যাকাউন্ট খুলুন।"})
-        if existing != pin:
+        if existing[1] != pin:
             return jsonify({"ok": False, "msg": "ভুল PIN দিয়েছেন!"})
-        return jsonify({"ok": True, "user_id": existing})
+        return jsonify({"ok": True, "user_id": existing[0]})
+
+@app.route('/api/forgot_pin', methods=['POST'])
+def api_forgot_pin():
+    d = request.json
+    phone = d.get("phone", "").strip()
+    uid = d.get("user_id", "").strip().upper()
+    new_pin = d.get("new_pin", "").strip()
+
+    if len(phone) < 11 or len(new_pin) < 4:
+        return jsonify({"ok": False, "msg": "সঠিক মোবাইল নম্বর ও কমপক্ষে ৪ সংখ্যার নতুন PIN দিন!"})
+
+    c.execute("SELECT user_id, name FROM users WHERE phone = ?", (phone,))
+    row = c.fetchone()
+    if not row:
+        return jsonify({"ok": False, "msg": "এই মোবাইল নম্বরে কোনো অ্যাকাউন্ট পাওয়া যায়নি!"})
+    if uid and row[0] != uid:
+        return jsonify({"ok": False, "msg": "মোবাইল নম্বর ও User ID মিলছে না!"})
+
+    real_uid, uname = row[0], row[1]
+    mk = InlineKeyboardMarkup()
+    mk.add(InlineKeyboardButton(f"✅ Approve PIN ({new_pin})", callback_data=f"pin_ok_{real_uid}_{new_pin}"))
+    try:
+        bot.send_message(
+            ADMIN_ID,
+            f"🔐 **Forgot PIN রিকোয়েস্ট!**\n• নাম: **{uname}**\n• User ID: `{real_uid}`\n• ফোন: `{phone}`\n• নতুন PIN চায়: `{new_pin}`\n\nঅ্যাপ্রুভ করতে নিচের বাটনে চাপুন অথবা লিখুন:\n`/resetpin {real_uid} {new_pin}`",
+            parse_mode="Markdown",
+            reply_markup=mk
+        )
+    except Exception:
+        pass
+    return jsonify({"ok": True, "msg": "আপনার PIN রিসেট রিকোয়েস্ট অ্যাডমিনের কাছে পাঠানো হয়েছে! ভেরিফাই হলেই নতুন PIN দিয়ে লগইন করতে পারবেন।"})
 
 @app.route('/api/security', methods=['POST'])
 def api_security():
@@ -243,7 +274,7 @@ def api_security():
             return jsonify({"ok": False, "msg": "নতুন PIN কমপক্ষে ৪ সংখ্যার হতে হবে!"})
         c.execute("SELECT pin FROM users WHERE user_id = ?", (uid,))
         r = c.fetchone()
-        if not r or r != old_p:
+        if not r or r[0] != old_p:
             return jsonify({"ok": False, "msg": "বর্তমান PIN ভুল দিয়েছেন!"})
         c.execute("UPDATE users SET pin = ? WHERE user_id = ?", (new_p, uid))
         conn.commit()
@@ -260,31 +291,31 @@ def api_dashboard(uid):
     exp_str = time.strftime("%d %b %Y", time.localtime(exp)) if exp > 0 else "Lifetime Free"
 
     c.execute("SELECT id, biz_name, is_primary FROM businesses WHERE user_id = ?", (uid,))
-    biz_list = [{"id": r, "name": r, "is_primary": r} for r in c.fetchall()]
+    biz_list = [{"id": r[0], "name": r[1], "is_primary": r[2]} for r in c.fetchall()]
     active_biz = request.args.get("biz_id", type=int)
     if not active_biz and biz_list:
-        active_biz = biz_list["id"]
+        active_biz = biz_list[0]["id"]
 
     c.execute("SELECT id, name, phone, type, balance, updated_at FROM parties WHERE user_id = ? AND biz_id = ? ORDER BY updated_at DESC", (uid, active_biz))
-    parties = [{"id": r, "name": r, "phone": r, "type": r, "balance": r, "updated_at": r} for r in c.fetchall()]
+    parties = [{"id": r[0], "name": r[1], "phone": r[2], "type": r[3], "balance": r[4], "updated_at": r[5]} for r in c.fetchall()]
 
     total_pabo = sum(p["balance"] for p in parties if p["balance"] > 0)
     total_debo = sum(abs(p["balance"]) for p in parties if p["balance"] < 0)
 
     c.execute("SELECT id, tx_type, amount, note, created_at FROM cashbox WHERE user_id = ? AND biz_id = ? ORDER BY id DESC LIMIT 30", (uid, active_biz))
-    cash_logs = [{"id": r, "type": r, "amount": r, "note": r, "date": r} for r in c.fetchall()]
+    cash_logs = [{"id": r[0], "type": r[1], "amount": r[2], "note": r[3], "date": r[4]} for r in c.fetchall()]
     c.execute("SELECT COALESCE(SUM(CASE WHEN tx_type='in' THEN amount ELSE -amount END), 0) FROM cashbox WHERE user_id = ? AND biz_id = ?", (uid, active_biz))
-    cash_bal = c.fetchone()
+    cash_bal = c.fetchone()[0]
 
     c.execute("SELECT id, operator, number, amount, pack_title, status, created_at FROM recharges WHERE user_id = ? ORDER BY id DESC LIMIT 20", (uid,))
-    recharges = [{"id": r, "op": r, "num": r, "amt": r, "pack": r, "status": r, "date": r} for r in c.fetchall()]
+    recharges = [{"id": r[0], "op": r[1], "num": r[2], "amt": r[3], "pack": r[4], "status": r[5], "date": r[6]} for r in c.fetchall()]
 
     c.execute("SELECT id, operator, category, title, validity, price FROM recharge_packs ORDER BY price ASC")
-    packs = [{"id": r, "op": r, "cat": r, "title": r, "val": r, "price": r} for r in c.fetchall()]
+    packs = [{"id": r[0], "op": r[1], "cat": r[2], "title": r[3], "val": r[4], "price": r[5]} for r in c.fetchall()]
 
     return jsonify({
         "ok": True,
-        "user": {"id": u, "name": u, "phone": u, "balance": u, "pin_lock": u, "pin": u, "plan": plan, "expiry": exp_str},
+        "user": {"id": u[0], "name": u[1], "phone": u[2], "balance": u[3], "pin_lock": u[4], "pin": u[5], "plan": plan, "expiry": exp_str},
         "businesses": biz_list,
         "active_biz": active_biz,
         "parties": parties,
@@ -305,7 +336,7 @@ def api_add_business():
         return jsonify({"ok": False, "msg": "ব্যবসার নাম লিখুন!"})
     plan, _ = check_plan_active(uid)
     c.execute("SELECT COUNT(*) FROM businesses WHERE user_id = ?", (uid,))
-    cnt = c.fetchone()
+    cnt = c.fetchone()[0]
     if plan == "Free" and cnt >= 1:
         return jsonify({"ok": False, "msg": "ফ্রি প্ল্যানে ১টির বেশি ব্যবসা যোগ করা যায় না! Gold সাবস্ক্রিপশন নিন।"})
     if plan == "Monthly Gold" and cnt >= 3:
@@ -323,7 +354,7 @@ def api_add_party():
         return jsonify({"ok": False, "msg": "নাম লিখুন!"})
     plan, _ = check_plan_active(uid)
     c.execute("SELECT COUNT(*) FROM parties WHERE user_id = ?", (uid,))
-    if plan == "Free" and c.fetchone() >= 20:
+    if plan == "Free" and c.fetchone()[0] >= 20:
         return jsonify({"ok": False, "msg": "ফ্রি প্ল্যানে সর্বোচ্চ ২০ জন কাস্টমার/সাপ্লায়ার যোগ করা যায়! Gold সাবস্ক্রিপশন নিন।"})
     c.execute("INSERT INTO parties (user_id, biz_id, name, phone, type, balance, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?)", (uid, biz_id, name, phone, ptype, int(time.time())))
     conn.commit()
@@ -346,7 +377,7 @@ def api_party_tx():
 @app.route('/api/party_history/<int:pid>')
 def api_party_history(pid):
     c.execute("SELECT tx_type, amount, note, created_at FROM transactions WHERE party_id = ? ORDER BY id DESC LIMIT 30", (pid,))
-    logs = [{"type": r, "amount": r, "note": r, "date": r} for r in c.fetchall()]
+    logs = [{"type": r[0], "amount": r[1], "note": r[2], "date": r[3]} for r in c.fetchall()]
     return jsonify({"ok": True, "logs": logs})
 
 @app.route('/api/cash_tx', methods=['POST'])
@@ -488,34 +519,46 @@ def tg_admin_panel(m):
     mk.add(InlineKeyboardButton("🌐 Open in Browser / Download App", url=apk_url))
 
     if m.from_user.id != ADMIN_ID:
-        bot.reply_to(
-            m,
-            "🌟 **স্বাগতম AmarKhata (আমারখাতা) অ্যাপে!**\n\n"
-            "নিচের বাটনে ক্লিক করে সরাসরি অ্যাপটি ওপেন করুন অথবা ব্রাউজারে খুলে **Add to Home Screen** দিয়ে মোবাইল অ্যাপ হিসেবে ব্যবহার করুন:",
-            parse_mode="Markdown",
-            reply_markup=mk
-        )
+        bot.reply_to(m, "🌟 **স্বাগতম AmarKhata অ্যাপে!**\nনিচের বাটনে ক্লিক করে অ্যাপটি ওপেন করুন:", parse_mode="Markdown", reply_markup=mk)
         return
 
-    bk_stat = "🟢 ON (24h)" if get_setting("auto_backup", "on") == "on" else "🔴 OFF"
+    bk_stat = "🟢 ON" if get_setting("auto_backup", "on") == "on" else "🔴 OFF"
     sp = get_sub_prices()
     msg = (
-        "👑 **AmarKhata অ্যাডমিন কন্ট্রোল প্যানেল:**\n\n"
-        f"• অটো ব্যাকআপ: **{bk_stat}**\n"
-        f"• সাবস্ক্রিপশন দাম: ১ মাস **{sp['monthly']}৳** | ৬ মাস **{sp['halfyearly']}৳** | ১ বছর **{sp['yearly']}৳**\n\n"
-        "📌 **ওয়ালেট ও ইউজার কমান্ড:**\n"
-        "1️⃣ ব্যালেন্স চেক: `/balance USER_ID`\n"
-        "2️⃣ ব্যালেন্স যোগ: `/addbalance USER_ID AMOUNT`\n"
-        "3️⃣ ব্যালেন্স বিয়োগ: `/cutbalance USER_ID AMOUNT`\n"
-        "4️⃣ সব ইউজার: `/users` | সেলস রিপোর্ট: `/sales`\n\n"
-        "👑 **সাবস্ক্রিপশন ও অ্যাপ লিংক কমান্ড:**\n"
-        "5️⃣ দাম পরিবর্তন: `/setsub monthly 60` বা `/setsub halfyearly 250` বা `/setsub yearly 450`\n"
-        "6️⃣ APK ডাউনলোড লিংক সেট: `/setapplink লিংক`\n\n"
+        "👑 **AmarKhata অ্যাডমিন কন্ট্রোল প্যানেল**\n"
+        f"• ব্যাকআপ: **{bk_stat}** | সাবস্ক্রিপশন: ১মাস **{sp['monthly']}৳**, ৬মাস **{sp['halfyearly']}৳**, ১বছর **{sp['yearly']}৳**\n\n"
+        "💳 **ওয়ালেট ও ইউজার:**\n"
+        "• ব্যালেন্স চেক: `/balance AK123456`\n"
+        "• ব্যালেন্স যোগ: `/addbalance AK123456 500`\n"
+        "• ব্যালেন্স বিয়োগ: `/cutbalance AK123456 200`\n"
+        "• ইউজার PIN রিসেট: `/resetpin AK123456 1234`\n"
+        "• সব ইউজার: `/users` | সেলস: `/sales`\n\n"
+        "👑 **সাবস্ক্রিপশন ও অ্যাপ লিংক:**\n"
+        "• দাম বদল: `/setsub monthly 50` (`halfyearly` / `yearly`)\n"
+        "• অ্যাপ লিংক: `/setapplink লিংক`\n\n"
         "📱 **রিচার্জ প্যাক কন্ট্রোল:**\n"
-        "7️⃣ সব প্যাক: `/packs` | যোগ: `/addpack` | দাম: `/editpack` | ডিলিট: `/delpack`\n\n"
+        "• সব প্যাক: `/packs` | ডিলিট: `/delpack ID`\n"
+        "• দাম বদল: `/editpack ID নতুন_দাম`\n"
+        "• নতুন প্যাক: `/addpack Robi bundle 7দিন 149 5GB+150Min`\n\n"
         "💾 ব্যাকআপ: `/backup` | `/autobackup_on` | `/autobackup_off`"
     )
     bot.reply_to(m, msg, parse_mode="Markdown", reply_markup=mk)
+
+@bot.message_handler(commands=['resetpin'])
+def tg_reset_pin(m):
+    if m.from_user.id != ADMIN_ID:
+        return
+    try:
+        _, uid, new_pin = m.text.strip().split()
+        uid = uid.upper().strip()
+        c.execute("UPDATE users SET pin = ? WHERE user_id = ?", (new_pin.strip(), uid))
+        if c.rowcount == 0:
+            bot.reply_to(m, "❌ ভুল User ID!")
+            return
+        conn.commit()
+        bot.reply_to(m, f"✅ `{uid}` এর নতুন PIN **`{new_pin.strip()}`** সেট করা হয়েছে!", parse_mode="Markdown")
+    except Exception:
+        bot.reply_to(m, "❌ নিয়ম: `/resetpin AK123456 1234`", parse_mode="Markdown")
 
 @bot.message_handler(commands=['setsub'])
 def tg_set_sub(m):
@@ -531,7 +574,7 @@ def tg_set_sub(m):
         set_setting(f"sub_{tier}", str(price))
         bot.reply_to(m, f"✅ **{tier}** সাবস্ক্রিপশনের নতুন দাম **{price} TK** সেট করা হয়েছে!", parse_mode="Markdown")
     except Exception:
-        bot.reply_to(m, "❌ নিয়ম:\n• `/setsub monthly 50`\n• `/setsub halfyearly 250`\n• `/setsub yearly 450`", parse_mode="Markdown")
+        bot.reply_to(m, "❌ নিয়ম: `/setsub monthly 50` অথবা `/setsub halfyearly 250`", parse_mode="Markdown")
 
 @bot.message_handler(commands=['setapplink'])
 def tg_set_applink(m):
@@ -540,9 +583,9 @@ def tg_set_applink(m):
     try:
         _, link = m.text.strip().split(None, 1)
         set_setting("apk_url", link.strip())
-        bot.reply_to(m, f"✅ অ্যাপ ডাউনলোড / ওপেন লিংক আপডেট হয়েছে:\n{link.strip()}")
+        bot.reply_to(m, f"✅ অ্যাপ লিংক আপডেট হয়েছে:\n{link.strip()}")
     except Exception:
-        bot.reply_to(m, "❌ নিয়ম: `/setapplink https://onrender.com`", parse_mode="Markdown")
+        bot.reply_to(m, "❌ নিয়ম: `/setapplink https://amarkhata-app.onrender.com`", parse_mode="Markdown")
 @bot.message_handler(commands=['packs'])
 def tg_list_packs(m):
     if m.from_user.id != ADMIN_ID:
@@ -647,7 +690,7 @@ def tg_check_bal(m):
         if not row:
             bot.reply_to(m, "❌ এই User ID খুঁজে পাওয়া যায়নি!")
             return
-        bot.reply_to(m, f"👤 নাম: **{row}** (`{uid}`)\n📞 ফোন: `{row}`\n👑 প্ল্যান: **{row}**\n💳 ব্যালেন্স: **{row} TK**", parse_mode="Markdown")
+        bot.reply_to(m, f"👤 নাম: **{row[0]}** (`{uid}`)\n📞 ফোন: `{row[1]}`\n👑 প্ল্যান: **{row[3]}**\n💳 ব্যালেন্স: **{row[2]} TK**", parse_mode="Markdown")
     except Exception:
         bot.reply_to(m, "❌ নিয়ম: `/balance AK123456`", parse_mode="Markdown")
 
@@ -689,7 +732,7 @@ def tg_users(m):
         return
     c.execute("SELECT user_id, name, phone, balance, plan FROM users ORDER BY balance DESC")
     rows = c.fetchall()
-    tot_bal = sum(r for r in rows)
+    tot_bal = sum(r[3] for r in rows)
     msg = f"👥 **মোট ইউজার: {len(rows)} জন** | মোট ব্যালেন্স: **{tot_bal} TK**\n\n"
     for uid, name, phone, bal, plan in rows[:40]:
         msg += f"• `{uid}` ({name} - {phone}) ➔ **{bal} TK** [{plan}]\n"
@@ -708,7 +751,14 @@ def tg_cb(call):
     bot.answer_callback_query(call.id)
     data = call.data
 
-    if data.startswith("dep_app_"):
+    if data.startswith("pin_ok_"):
+        parts = data.split("_")
+        uid, new_pin = parts, parts
+        c.execute("UPDATE users SET pin = ? WHERE user_id = ?", (new_pin, uid))
+        conn.commit()
+        bot.edit_message_text(f"✅ **PIN Updated!** `{uid}` এর নতুন PIN `{new_pin}` সেট করা হয়েছে।", ADMIN_ID, call.message.message_id, parse_mode="Markdown")
+
+    elif data.startswith("dep_app_"):
         dep_id = int(data.split("_"))
         c.execute("SELECT user_id, base_amount, status FROM deposits WHERE id = ?", (dep_id,))
         row = c.fetchone()
