@@ -104,7 +104,7 @@
       <a href="https://diamondshopbd.com" target="_blank" class="promo-card promo-ds">
         <div>
           <div style="font-weight:700; font-size:14px;">💎 DiamondShopBD.com</div>
-          <div style="font-size:11px; opacity:0.9;">ফ্রি ফায়ার, পাবজি ও লুডু টপ-আপ ২৪/৭ ➔</div>
+          <div style="font-size:11px; opacity:0.9;">ফ্রি ফায়ার, পাবজি ও লাইভ রিচার্জ অ্যাপ টপ-আপ ২৪/৭ ➔</div>
         </div>
         <div style="font-size:24px;">🎮</div>
       </a>
@@ -207,7 +207,6 @@
     <div style="padding: 4px 14px; font-size:13px; font-weight:700;">সাম্প্রতিক রিচার্জ হিস্ট্রি</div>
     <div class="party-list" id="rechargeList"></div>
   </div>
-
   <div id="menuPage" class="page">
     <div class="card">
       <h3 id="profName">ব্যবসার নাম</h3>
@@ -220,11 +219,15 @@
       <h3 style="color:#b7950b;">👑 AmarKhata Gold সাবস্ক্রিপশন</h3>
       <div style="background:#fef9e7; padding:12px; border-radius:8px; margin:10px 0; display:flex; justify-content:space-between; align-items:center;">
         <div><b>১ মাস Gold প্যাক</b><br><small>আনলিমিটেড কাস্টমার + ৩ ব্যবসা</small></div>
-        <button class="btn-red" style="width:auto; padding:8px 14px; margin:0;" onclick="buySub('monthly')">৫০ ৳</button>
+        <button class="btn-red" style="width:auto; padding:8px 14px; margin:0;" onclick="buySub('monthly')" id="btnSubMonthly">৫০ ৳</button>
+      </div>
+      <div style="background:#fef9e7; padding:12px; border-radius:8px; margin:10px 0; display:flex; justify-content:space-between; align-items:center;">
+        <div><b>৬ মাস Gold প্যাক ⭐</b><br><small>আনলিমিটেড কাস্টমার + আনলিমিটেড ব্যবসা</small></div>
+        <button class="btn-red" style="width:auto; padding:8px 14px; margin:0; background:#e67e22;" onclick="buySub('halfyearly')" id="btnSubHalf">২৫০ ৳</button>
       </div>
       <div style="background:#fef9e7; padding:12px; border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
         <div><b>১ বছর Gold প্যাক 🔥</b><br><small>সব আনলিমিটেড + প্রিমিয়াম সাপোর্ট</small></div>
-        <button class="btn-green" style="width:auto; padding:8px 14px; margin:0;" onclick="buySub('yearly')">৪৫০ ৳</button>
+        <button class="btn-green" style="width:auto; padding:8px 14px; margin:0;" onclick="buySub('yearly')" id="btnSubYearly">৪৫০ ৳</button>
       </div>
     </div>
 
@@ -238,7 +241,8 @@
     </div>
 
     <div class="card">
-      <h3 style="margin-bottom:8px;">🎧 সাপোর্ট ও অফিশিয়াল চ্যানেল</h3>
+      <h3 style="margin-bottom:8px;">🎧 সাপোর্ট ও অ্যাপ ডাউনলোড</h3>
+      <a id="apkDownloadBtn" href="https://amarkhata-app.onrender.com" target="_blank" style="display:block; background:#fff3e0; color:#e65100; padding:12px; border-radius:8px; text-decoration:none; font-weight:700; margin-bottom:8px;">📲 Download / Open Android App</a>
       <a href="https://t.me/ShykatAllinOneBot" target="_blank" style="display:block; background:#e1f5fe; color:#0277bd; padding:12px; border-radius:8px; text-decoration:none; font-weight:700; margin-bottom:8px;">✈️ Telegram Official Support (@ShykatAllinOneBot)</a>
       <a href="https://wa.me/8801871682222" target="_blank" style="display:block; background:#e8f5e9; color:#2e7d32; padding:12px; border-radius:8px; text-decoration:none; font-weight:700;">📞 WhatsApp Direct Support (01871682222)</a>
     </div>
@@ -381,12 +385,20 @@ async function loadDashboard() {
   document.getElementById('profExp').innerText = data.user.expiry;
   document.getElementById('pinLockToggle').checked = (data.user.pin_lock === 1);
 
+  if (data.sub_prices) {
+    document.getElementById('btnSubMonthly').innerText = data.sub_prices.monthly + ' ৳';
+    document.getElementById('btnSubHalf').innerText = data.sub_prices.halfyearly + ' ৳';
+    document.getElementById('btnSubYearly').innerText = data.sub_prices.yearly + ' ৳';
+  }
+  if (data.apk_url) {
+    document.getElementById('apkDownloadBtn').href = data.apk_url;
+  }
+
   renderParties();
   renderCashLogs();
   renderRecharges();
   renderPacks();
 }
-
 function verifyPinIfLocked() {
   if (appData && appData.user.pin_lock === 1) {
     const entered = prompt("🔐 সিকিউরিটি লক চালু আছে! আপনার গোপন PIN দিন:");
@@ -464,6 +476,7 @@ function renderPacks() {
     </div>
   `).join('') || '<p style="text-align:center; color:#888; padding:14px; font-size:12px;">এই অপারেটরে এখনো কোনো অফার যোগ করা হয়নি।</p>';
 }
+
 function renderParties() {
   const q = document.getElementById('searchInp').value.toLowerCase();
   const list = appData.parties.filter(p => p.name.toLowerCase().includes(q) || p.phone.includes(q));
@@ -498,7 +511,6 @@ function renderRecharges() {
     </div>`;
   }).join('');
 }
-
 function switchPage(pageId, el) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById(pageId).classList.add('active');
