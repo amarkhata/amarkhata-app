@@ -317,10 +317,18 @@
 </div></div>
 
 <div id="reportModal" class="modal"><div class="modal-box" style="max-width:440px;">
-  <div style="display:flex; gap:6px; margin-bottom:8px;">
-    <button class="pill-outline" onclick="filterReportDays(30)">৩০ দিন</button>
-    <button class="pill-outline" onclick="filterReportDays(90)">৩ মাস</button>
-    <button class="pill-outline" onclick="filterReportDays(0)">সব রিপোর্ট</button>
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+    <div style="display:flex; gap:5px;">
+      <button class="pill-outline" onclick="filterReportDays(30)">৩০ দিন</button>
+      <button class="pill-outline" onclick="filterReportDays(90)">৩ মাস</button>
+      <button class="pill-outline" onclick="filterReportDays(0)">সব</button>
+    </div>
+    <button onclick="closeModal('reportModal')" style="border:none; background:#eee; padding:5px 10px; border-radius:8px; font-weight:700;">✕</button>
+  </div>
+
+  <div style="display:flex; gap:8px; margin-bottom:10px;">
+    <button class="btn-red" style="margin-top:0; padding:10px; font-size:13px;" onclick="downloadReportPDF()">📥 ডাউনলোড PDF</button>
+    <button class="btn-green" style="margin-top:0; padding:10px; font-size:13px;" onclick="shareTagadaText()">📤 রিপোর্ট শেয়ার</button>
   </div>
   <div id="printableReport" style="background:#fff; padding:22px; font-family:'Segoe UI', sans-serif; color:#222;">
     <div style="background:linear-gradient(90deg, #b71c1c, #d32f2f); color:#fff; padding:16px 20px; border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
@@ -654,13 +662,20 @@ async function openFullReport() {
 function downloadReportPDF() {
   const el = document.getElementById('printableReport');
   const fname = (activePartyObj ? activePartyObj.name : 'AmarKhata') + '_Report.pdf';
+  if (typeof html2pdf === 'undefined') {
+    alert("PDF লোড হচ্ছে, অনুগ্রহ করে ২ সেকেন্ড পর আবার চাপুন।");
+    return;
+  }
   html2pdf().set({
-    margin: 10,
+    margin: 8,
     filename: fname,
     image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { scale: 2 },
+    html2canvas: { scale: 2, useCORS: true },
     jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-  }).from(el).save();
+  }).from(el).toPdf().get('pdf').then(function (pdf) {
+    const blobUrl = pdf.output('bloburl');
+    window.open(blobUrl, '_blank');
+  }).save();
 }
 
 function filterReportDays(days) {
