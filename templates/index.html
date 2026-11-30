@@ -44,7 +44,7 @@
   .btn-green { background: #2e7d32; color: #fff; border: none; padding: 12px; width: 100%; border-radius: 8px; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 10px; }
   .inp { width: 100%; padding: 11px; border: 1px solid #ccc; border-radius: 8px; margin-top: 8px; font-size: 14px; }
   .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
-  .modal-box { background: #fff; width: 100%; max-width: 400px; border-radius: 14px; padding: 18px; max-height: 88vh; overflow-y: auto; }
+  .modal-box { background: #fff; width: 100%; max-width: 420px; border-radius: 14px; padding: 18px; max-height: 88vh; overflow-y: auto; }
   .badge-proc { background: #fff3e0; color: #ef6c00; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
   .badge-succ { background: #e8f5e9; color: #2e7d32; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
   .badge-canc { background: #ffebee; color: #c62828; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
@@ -55,6 +55,7 @@
   .q-amt-btn { background: #f5f5f5; border: 1px solid #e0e0e0; padding: 8px; border-radius: 8px; text-align: center; font-weight: 700; font-size: 13px; cursor: pointer; }
   .pack-card { background: #f9f9f9; border: 1px solid #eee; border-radius: 10px; padding: 12px; margin-top: 10px; display: flex; justify-content: space-between; align-items: center; }
   .pack-price-pill { background: #b71c1c; color: #fff; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 13px; border: none; cursor: pointer; }
+  .pill-outline { border: 1px solid #c62828; color: #c62828; background: #fff; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -113,8 +114,8 @@
 
     <div class="quick-grid">
       <div class="q-item" onclick="openBizModal()"><span class="q-icon">📒</span>মাল্টি ব্যবসা</div>
+      <div class="q-item" onclick="switchPage('smsPage', null)"><span class="q-icon">💬</span>টালি-মেসেজ</div>
       <div class="q-item" onclick="switchPage('cashPage', document.getElementById('navCash'))"><span class="q-icon">📥</span>ক্যাশবক্স</div>
-      <div class="q-item" onclick="switchPage('rechargePage', document.getElementById('navRec'))"><span class="q-icon">📱</span>রিচার্জ</div>
       <div class="q-item" onclick="switchPage('menuPage', document.getElementById('navMenu'))"><span class="q-icon">👑</span>গোল্ড প্ল্যান</div>
     </div>
 
@@ -158,6 +159,21 @@
       <button class="btn-red" onclick="openDepositModal('Bangla QR')">QR পেমেন্ট করে TrxID সাবমিট করুন</button>
     </div>
   </div>
+  <div id="smsPage" class="page">
+    <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+      <div><b>📩 টালি-মেসেজ ব্যালেন্স</b><br><small style="color:#666;">তাগাদা ও লেনদেন SMS পাঠাতে</small></div>
+      <div style="font-size:24px; font-weight:800; color:#c62828;" id="smsBalTxt">0</div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:8px;">টালি-মেসেজ প্যাক সিলেক্ট করুন</h3>
+      <div class="pack-card"><div><b>৬৫০ টালি-মেসেজ</b> <span class="badge-succ">অধিক সাশ্রয়ী</span></div><button class="pack-price-pill" onclick="buySmsPack(650, 350)">৳ ৩৫০</button></div>
+      <div class="pack-card"><div><b>৩৫০ টালি-মেসেজ</b> <span class="badge-proc">সাশ্রয়ী</span></div><button class="pack-price-pill" onclick="buySmsPack(350, 200)">৳ ২০০</button></div>
+      <div class="pack-card"><div><b>২০০ টালি-মেসেজ</b></div><button class="pack-price-pill" onclick="buySmsPack(200, 120)">৳ ১২০</button></div>
+      <div class="pack-card"><div><b>১০০ টালি-মেসেজ</b></div><button class="pack-price-pill" onclick="buySmsPack(100, 70)">৳ ৭০</button></div>
+      <div class="pack-card"><div><b>২৫ টালি-মেসেজ</b></div><button class="pack-price-pill" onclick="buySmsPack(25, 20)">৳ ২০</button></div>
+    </div>
+  </div>
+
   <div id="rechargePage" class="page">
     <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
       <div>
@@ -212,7 +228,7 @@
     <div class="card">
       <h3 id="profName">ব্যবসার নাম</h3>
       <p style="font-size:13px; color:#666;" id="profPhone">ফোন নম্বর</p>
-      <p style="font-size:13px; color:#c62828; font-weight:700; margin-top:4px;">User ID: <span id="profUid"></span></p>
+      <p style="font-size:13px; color:#c62828; font-weight:700; margin-top:4px;">User ID: <span id="profUid"></span> | টালি-মেসেজ: <span id="profSms">0</span></p>
       <p style="font-size:12px; color:#2e7d32; margin-top:4px;">বর্তমান প্ল্যান: <b id="profPlan">Free</b> (<span id="profExp"></span>)</p>
     </div>
 
@@ -243,7 +259,7 @@
 
     <div class="card">
       <h3 style="margin-bottom:8px;">🎧 সাপোর্ট ও অ্যাপ ডাউনলোড</h3>
-      <a id="apkDownloadBtn" href="https://amarkhata-app.onrender.com/" target="_blank" style="display:block; background:#fff3e0; color:#e65100; padding:12px; border-radius:8px; text-decoration:none; font-weight:700; margin-bottom:8px;">📲 Download / Open Android App</a>
+      <a id="apkDownloadBtn" href="https://t.me/AmarKhataApp/3" target="_blank" style="display:block; background:#fff3e0; color:#e65100; padding:12px; border-radius:8px; text-decoration:none; font-weight:700; margin-bottom:8px;">📲 Download / Open Android App</a>
       <a href="https://t.me/ShykatAllinOneBot" target="_blank" style="display:block; background:#e1f5fe; color:#0277bd; padding:12px; border-radius:8px; text-decoration:none; font-weight:700; margin-bottom:8px;">✈️ Telegram Official Support (@ShykatAllinOneBot)</a>
       <a href="https://wa.me/8801871682222" target="_blank" style="display:block; background:#e8f5e9; color:#2e7d32; padding:12px; border-radius:8px; text-decoration:none; font-weight:700;">📞 WhatsApp Direct Support (01871682222)</a>
     </div>
@@ -271,16 +287,61 @@
 </div></div>
 
 <div id="txModal" class="modal"><div class="modal-box">
-  <h3 id="txPartyTitle">হিসাব এন্ট্রি</h3>
-  <p id="txPartyBal" style="font-size:13px; color:#c62828; margin-bottom:8px;"></p>
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <h3 id="txPartyTitle">হিসাব এন্ট্রি</h3>
+    <div style="display:flex; gap:6px;">
+      <button class="pill-outline" onclick="openTagadaModal()">🔔 তাগাদা</button>
+      <button class="pill-outline" onclick="openFullReport()">📄 রিপোর্ট</button>
+    </div>
+  </div>
+  <p id="txPartyBal" style="font-size:13px; color:#c62828; margin:6px 0;"></p>
   <input id="txAmt" class="inp" type="number" placeholder="টাকার পরিমাণ">
   <input id="txNote" class="inp" placeholder="বিবরণ (যেমন: ওষুধ বাকি / নগদ জমা)">
   <div style="display:flex; gap:8px;">
-    <button class="btn-red" onclick="savePartyTx('dilam')">দিলাম (বাকি)</button>
-    <button class="btn-green" onclick="savePartyTx('pelam')">পেলাম (জমা)</button>
+    <button class="btn-red" onclick="savePartyTx('dilam')">দিলাম/বেচা</button>
+    <button class="btn-green" onclick="savePartyTx('pelam')">পেলাম/জমা</button>
   </div>
   <div id="partyHistoryBox" style="margin-top:12px; max-height:180px; overflow-y:auto; font-size:12px;"></div>
   <button class="inp" onclick="closeModal('txModal')">বন্ধ করুন</button>
+</div></div>
+
+<div id="tagadaModal" class="modal"><div class="modal-box">
+  <h3>🔔 তাগাদা পাঠাই</h3>
+  <div id="tagadaPreviewBox" style="background:#fff8e1; border:1px solid #ffe082; padding:12px; border-radius:10px; margin:10px 0; font-size:13px; line-height:1.6;"></div>
+  <div style="display:flex; gap:8px;">
+    <button class="btn-red" onclick="sendTagadaSms()">✉️ টালি-মেসেজ (<span id="tagadaSmsLeft">0</span>)</button>
+    <button class="btn-green" onclick="shareTagadaText()">📤 শেয়ার করি</button>
+  </div>
+  <button class="inp" onclick="closeModal('tagadaModal')">বন্ধ করুন</button>
+</div></div>
+
+<div id="reportModal" class="modal"><div class="modal-box" style="max-width:440px;">
+  <div style="display:flex; gap:6px; margin-bottom:8px;">
+    <button class="pill-outline" onclick="filterReportDays(30)">৩০ দিন</button>
+    <button class="pill-outline" onclick="filterReportDays(90)">৩ মাস</button>
+    <button class="pill-outline" onclick="filterReportDays(0)">সব রিপোর্ট</button>
+  </div>
+  <div id="printableReport" style="background:#fff; padding:10px; border:1px solid #eee; border-radius:8px;">
+    <div style="display:flex; justify-content:space-between; border-bottom:2px solid #c62828; padding-bottom:8px;">
+      <div><h3 style="color:#c62828;" id="repShopName">আমার ব্যবসা</h3><small id="repShopPhone"></small></div>
+      <div style="color:#c62828; font-weight:800;">📕 AmarKhata</div>
+    </div>
+    <div style="margin:8px 0; font-size:13px;">
+      <b id="repPartyName">কাস্টমার</b> (<span id="repPartyPhone"></span>)<br>
+      <small style="color:#666;" id="repDateTxt"></small>
+    </div>
+    <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:left;" border="1" bordercolor="#eee">
+      <tr style="background:#f5f5f5;"><th style="padding:6px;">তারিখ ও বিবরণ</th><th style="padding:6px; color:#c62828;">দিলাম</th><th style="padding:6px; color:#2e7d32;">পেলাম</th></tr>
+      <tbody id="repTableBody"></tbody>
+      <tr style="font-weight:700; background:#fafafa;"><td style="padding:6px;">সর্বমোট</td><td style="padding:6px; color:#c62828;" id="repTotDilam">0</td><td style="padding:6px; color:#2e7d32;" id="repTotPelam">0</td></tr>
+      <tr style="font-weight:800; background:#ffebee;"><td style="padding:6px;">বর্তমান ব্যালেন্স</td><td colspan="2" style="padding:6px; color:#c62828;" id="repFinalBal">0</td></tr>
+    </table>
+  </div>
+  <div style="display:flex; gap:8px; margin-top:10px;">
+    <button class="btn-red" onclick="window.print()">📥 ডাউনলোড PDF</button>
+    <button class="btn-green" onclick="shareTagadaText()">📤 রিপোর্ট শেয়ার</button>
+  </div>
+  <button class="inp" onclick="closeModal('reportModal')">বন্ধ করুন</button>
 </div></div>
 
 <div id="depositModal" class="modal"><div class="modal-box">
@@ -337,7 +398,8 @@ let authMode = 'login';
 let currentUser = localStorage.getItem('ak_uid') || '';
 let activeBizId = null;
 let appData = null;
-let activePartyId = null;
+let activePartyObj = null;
+let activeReportLogs = [];
 let activeCashType = 'in';
 let activeRecCat = 'taka';
 
@@ -408,9 +470,11 @@ async function loadDashboard() {
   document.getElementById('totPabo').innerText = data.total_pabo;
   document.getElementById('totDebo').innerText = data.total_debo;
   document.getElementById('cashBalTxt').innerText = data.cash_bal + ' ৳';
+  document.getElementById('smsBalTxt').innerText = data.user.sms_bal || 0;
   document.getElementById('profName').innerText = data.user.name;
   document.getElementById('profPhone').innerText = data.user.phone;
   document.getElementById('profUid').innerText = data.user.id;
+  document.getElementById('profSms').innerText = data.user.sms_bal || 0;
   document.getElementById('profPlan').innerText = data.user.plan;
   document.getElementById('profExp').innerText = data.user.expiry;
   document.getElementById('pinLockToggle').checked = (data.user.pin_lock === 1);
@@ -430,6 +494,17 @@ async function loadDashboard() {
   renderPacks();
 }
 
+async function buySmsPack(qty, price) {
+  if (!verifyPinIfLocked()) return;
+  if (!confirm(`ওয়ালেট থেকে ${price}৳ কেটে ${qty}টি টালি-মেসেজ কিনতে চান?`)) return;
+  const res = await fetch('/api/buy_sms', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ user_id: currentUser, qty: qty })
+  });
+  const d = await res.json();
+  alert(d.msg);
+  if (d.ok) loadDashboard();
+}
 function verifyPinIfLocked() {
   if (appData && appData.user.pin_lock === 1) {
     const entered = prompt("🔐 সিকিউরিটি লক চালু আছে! আপনার গোপন PIN দিন:");
@@ -467,6 +542,85 @@ async function submitChangePin() {
     closeModal('changePinModal');
     loadDashboard();
   }
+}
+
+function openTagadaModal() {
+  if (!activePartyObj) return;
+  const bal = Math.abs(activePartyObj.balance);
+  const lbl = activePartyObj.balance >= 0 ? 'বাকি' : 'অগ্রিম জমা';
+  document.getElementById('tagadaSmsLeft').innerText = appData.user.sms_bal || 0;
+  document.getElementById('tagadaPreviewBox').innerHTML = `
+    <b>${activePartyObj.name}</b> (${activePartyObj.phone || 'নম্বর নেই'})<br>
+    ${lbl}: <b style="color:#c62828;">${bal} ৳</b><br>
+    দোকান: <b>${appData.user.name}</b> (${appData.user.phone})<br>
+    লিংক: ${window.location.origin}
+  `;
+  openModal('tagadaModal');
+}
+
+async function sendTagadaSms() {
+  if (!activePartyObj) return;
+  const msg = `বাকি ${Math.abs(activePartyObj.balance)} ৳ পরিশোধ করুন। - ${appData.user.name} (${appData.user.phone})`;
+  const res = await fetch('/api/send_tally_sms', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ user_id: currentUser, phone: activePartyObj.phone, text: msg })
+  });
+  const d = await res.json();
+  alert(d.msg);
+  if (d.ok) {
+    closeModal('tagadaModal');
+    loadDashboard();
+  }
+}
+
+function shareTagadaText() {
+  if (!activePartyObj) return;
+  const msg = `📕 ${appData.user.name} (${appData.user.phone})\nকাস্টমার: ${activePartyObj.name}\nবকেয়া হিসাব: ${Math.abs(activePartyObj.balance)} ৳\nবিস্তারিত দেখতে ভিজিট করুন: ${window.location.origin}`;
+  if (navigator.share) {
+    navigator.share({ title: 'AmarKhata হিসাব', text: msg });
+  } else {
+    navigator.clipboard.writeText(msg);
+    alert("✅ রিপোর্ট ও তাগাদা মেসেজ কপি হয়েছে! এখন WhatsApp বা মেসেঞ্জারে পেস্ট করুন।");
+  }
+}
+
+async function openFullReport() {
+  if (!activePartyObj) return;
+  document.getElementById('repShopName').innerText = appData.user.name;
+  document.getElementById('repShopPhone').innerText = 'মোবাইল: ' + appData.user.phone;
+  document.getElementById('repPartyName').innerText = activePartyObj.name;
+  document.getElementById('repPartyPhone').innerText = activePartyObj.phone || 'নম্বর নেই';
+  document.getElementById('repDateTxt').innerText = 'রিপোর্ট তৈরি: ' + new Date().toLocaleDateString('bn-BD');
+
+  const res = await fetch(`/api/party_report/${activePartyObj.id}`);
+  const d = await res.json();
+  activeReportLogs = d.logs || [];
+  renderReportTable(activeReportLogs);
+  openModal('reportModal');
+}
+
+function filterReportDays(days) {
+  if (days === 0) {
+    renderReportTable(activeReportLogs);
+  } else {
+    renderReportTable(activeReportLogs.slice(-days));
+  }
+}
+
+function renderReportTable(logs) {
+  let totD = 0, totP = 0;
+  document.getElementById('repTableBody').innerHTML = logs.map(l => {
+    if (l.type === 'dilam') totD += l.amount; else totP += l.amount;
+    return `<tr>
+      <td style="padding:6px;">${l.date}<br><small style="color:#666;">${l.note || ''}</small></td>
+      <td style="padding:6px; color:#c62828;">${l.type === 'dilam' ? l.amount : ''}</td>
+      <td style="padding:6px; color:#2e7d32;">${l.type === 'pelam' ? l.amount : ''}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('repTotDilam').innerText = totD + ' ৳';
+  document.getElementById('repTotPelam').innerText = totP + ' ৳';
+  const bal = activePartyObj ? activePartyObj.balance : 0;
+  document.getElementById('repFinalBal').innerText = (bal >= 0 ? 'পাবো ' + bal : 'দেবো ' + Math.abs(bal)) + ' ৳';
 }
 
 function autoDetectOp() {
@@ -514,7 +668,7 @@ function renderParties() {
   document.getElementById('partyList').innerHTML = list.map(p => {
     const color = p.balance > 0 ? '#c62828' : (p.balance < 0 ? '#2e7d32' : '#666');
     const lbl = p.balance > 0 ? 'পাবো' : (p.balance < 0 ? 'দেবো' : 'সমান');
-    return `<div class="party-card" onclick="openTxModal(${p.id}, '${p.name}', ${p.balance})">
+    return `<div class="party-card" onclick="openTxModal(${p.id})">
       <div style="display:flex; align-items:center;">
         <div class="avatar">${p.name.substring(0,2).toUpperCase()}</div>
         <div><b>${p.name}</b><br><small style="color:#777;">${p.phone || p.type}</small></div>
@@ -571,10 +725,12 @@ async function saveParty() {
   loadDashboard();
 }
 
-async function openTxModal(pid, name, bal) {
-  activePartyId = pid;
-  document.getElementById('txPartyTitle').innerText = name;
-  document.getElementById('txPartyBal').innerText = `বর্তমান ব্যালেন্স: ${bal} ৳`;
+async function openTxModal(pid) {
+  const p = appData.parties.find(x => x.id === pid);
+  if (!p) return;
+  activePartyObj = p;
+  document.getElementById('txPartyTitle').innerText = p.name;
+  document.getElementById('txPartyBal').innerText = `বর্তমান ব্যালেন্স: ${p.balance} ৳`;
   openModal('txModal');
   const res = await fetch(`/api/party_history/${pid}`);
   const d = await res.json();
@@ -586,11 +742,11 @@ async function openTxModal(pid, name, bal) {
 }
 
 async function savePartyTx(txType) {
-  if (!verifyPinIfLocked()) return;
+  if (!activePartyObj || !verifyPinIfLocked()) return;
   const res = await fetch('/api/party_tx', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
-      user_id: currentUser, biz_id: activeBizId, party_id: activePartyId,
+      user_id: currentUser, biz_id: activeBizId, party_id: activePartyObj.id,
       tx_type: txType,
       amount: document.getElementById('txAmt').value,
       note: document.getElementById('txNote').value
