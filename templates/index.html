@@ -166,11 +166,11 @@
     </div>
     <div class="card">
       <h3 style="margin-bottom:8px;">টালি-মেসেজ প্যাক সিলেক্ট করুন</h3>
-      <div class="pack-card"><div><b>৬৫০ টালি-মেসেজ</b> <span class="badge-succ">অধিক সাশ্রয়ী</span></div><button class="pack-price-pill" onclick="buySmsPack(650, 350)">৳ ৩৫০</button></div>
-      <div class="pack-card"><div><b>৩৫০ টালি-মেসেজ</b> <span class="badge-proc">সাশ্রয়ী</span></div><button class="pack-price-pill" onclick="buySmsPack(350, 200)">৳ ২০০</button></div>
-      <div class="pack-card"><div><b>২০০ টালি-মেসেজ</b></div><button class="pack-price-pill" onclick="buySmsPack(200, 120)">৳ ১২০</button></div>
-      <div class="pack-card"><div><b>১০০ টালি-মেসেজ</b></div><button class="pack-price-pill" onclick="buySmsPack(100, 70)">৳ ৭০</button></div>
-      <div class="pack-card"><div><b>২৫ টালি-মেসেজ</b></div><button class="pack-price-pill" onclick="buySmsPack(25, 20)">৳ ২০</button></div>
+      <div class="pack-card"><div><b>৬৫০ টালি-মেসেজ</b> <span class="badge-succ">অধিক সাশ্রয়ী</span></div><button class="pack-price-pill" id="btnSms650" onclick="buySmsPack(650)">৳ ৩৫০</button></div>
+      <div class="pack-card"><div><b>৩৫০ টালি-মেসেজ</b> <span class="badge-proc">সাশ্রয়ী</span></div><button class="pack-price-pill" id="btnSms350" onclick="buySmsPack(350)">৳ ২০০</button></div>
+      <div class="pack-card"><div><b>২০০ টালি-মেসেজ</b></div><button class="pack-price-pill" id="btnSms200" onclick="buySmsPack(200)">৳ ১২০</button></div>
+      <div class="pack-card"><div><b>১০০ টালি-মেসেজ</b></div><button class="pack-price-pill" id="btnSms100" onclick="buySmsPack(100)">৳ ৭০</button></div>
+      <div class="pack-card"><div><b>২৫ টালি-মেসেজ</b></div><button class="pack-price-pill" id="btnSms25" onclick="buySmsPack(25)">৳ ২০</button></div>
     </div>
   </div>
 
@@ -259,7 +259,7 @@
 
     <div class="card">
       <h3 style="margin-bottom:8px;">🎧 সাপোর্ট ও অ্যাপ ডাউনলোড</h3>
-      <a id="apkDownloadBtn" href="https://t.me/AmarKhataApp/3" target="_blank" style="display:block; background:#fff3e0; color:#e65100; padding:12px; border-radius:8px; text-decoration:none; font-weight:700; margin-bottom:8px;">📲 Download / Open Android App</a>
+      <a id="apkDownloadBtn" href="https://t.me/AmarKhataApp/4" target="_blank" style="display:block; background:#fff3e0; color:#e65100; padding:12px; border-radius:8px; text-decoration:none; font-weight:700; margin-bottom:8px;">📲 Download / Open Android App</a>
       <a href="https://t.me/ShykatAllinOneBot" target="_blank" style="display:block; background:#e1f5fe; color:#0277bd; padding:12px; border-radius:8px; text-decoration:none; font-weight:700; margin-bottom:8px;">✈️ Telegram Official Support (@ShykatAllinOneBot)</a>
       <a href="https://wa.me/8801871682222" target="_blank" style="display:block; background:#e8f5e9; color:#2e7d32; padding:12px; border-radius:8px; text-decoration:none; font-weight:700;">📞 WhatsApp Direct Support (01871682222)</a>
     </div>
@@ -484,6 +484,13 @@ async function loadDashboard() {
     document.getElementById('btnSubHalf').innerText = data.sub_prices.halfyearly + ' ৳';
     document.getElementById('btnSubYearly').innerText = data.sub_prices.yearly + ' ৳';
   }
+  if (data.sms_prices) {
+    document.getElementById('btnSms25').innerText = '৳ ' + data.sms_prices['25'];
+    document.getElementById('btnSms100').innerText = '৳ ' + data.sms_prices['100'];
+    document.getElementById('btnSms200').innerText = '৳ ' + data.sms_prices['200'];
+    document.getElementById('btnSms350').innerText = '৳ ' + data.sms_prices['350'];
+    document.getElementById('btnSms650').innerText = '৳ ' + data.sms_prices['650'];
+  }
   if (data.apk_url) {
     document.getElementById('apkDownloadBtn').href = data.apk_url;
   }
@@ -494,8 +501,9 @@ async function loadDashboard() {
   renderPacks();
 }
 
-async function buySmsPack(qty, price) {
+async function buySmsPack(qty) {
   if (!verifyPinIfLocked()) return;
+  const price = appData.sms_prices ? appData.sms_prices[String(qty)] : 0;
   if (!confirm(`ওয়ালেট থেকে ${price}৳ কেটে ${qty}টি টালি-মেসেজ কিনতে চান?`)) return;
   const res = await fetch('/api/buy_sms', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -560,10 +568,23 @@ function openTagadaModal() {
 
 async function sendTagadaSms() {
   if (!activePartyObj) return;
-  const msg = `বাকি ${Math.abs(activePartyObj.balance)} ৳ পরিশোধ করুন। - ${appData.user.name} (${appData.user.phone})`;
+  if (!activePartyObj.phone || activePartyObj.phone.length < 11) {
+    return alert("❌ এই কাস্টমারের ১১ ডিজিটের মোবাইল নম্বর সেভ করা নেই!");
+  }
+  const bal = Math.abs(activePartyObj.balance);
+  const lbl = activePartyObj.balance >= 0 ? 'বাকি' : 'অগ্রিম';
+  const msg = `প্রিয় ${activePartyObj.name}, আপনার ${lbl} ${bal} ৳ পরিশোধ করার অনুরোধ রইলো। - ${appData.user.name} (${appData.user.phone})`;
+
+  if (!confirm(`${activePartyObj.phone} নম্বরে টালি-মেসেজ পাঠাতে চান? (১টি টালি-মেসেজ কাটা হবে)`)) return;
+
   const res = await fetch('/api/send_tally_sms', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ user_id: currentUser, phone: activePartyObj.phone, text: msg })
+    body: JSON.stringify({
+      user_id: currentUser,
+      party_name: activePartyObj.name,
+      phone: activePartyObj.phone,
+      text: msg
+    })
   });
   const d = await res.json();
   alert(d.msg);
