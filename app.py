@@ -371,21 +371,40 @@ def api_buy_sms():
 def api_send_tally_sms():
     d = request.json
     uid = d.get("user_id")
+    party_name = d.get("party_name", "কাস্টমার").strip()
     phone = d.get("phone", "").strip()
     text = d.get("text", "").strip()
+
     if len(phone) < 11:
-        return jsonify({"ok": False, "msg": "কাস্টমারের সঠিক মোবাইল নম্বর সেভ করা নেই!"})
-    c.execute("SELECT COALESCE(sms_bal, 0) FROM users WHERE user_id = ?", (uid,))
+        return jsonify({"ok": False, "msg": "কাস্টমারের ১১ ডিজিটের মোবাইল নম্বর সেভ করা নেই!"})
+
+    c.execute("SELECT name, phone, COALESCE(sms_bal, 0) FROM users WHERE user_id = ?", (uid,))
     r = c.fetchone()
-    if not r or r[0] < 1:
+    if not r or r[2] < 1:
         return jsonify({"ok": False, "msg": "আপনার টালি-মেসেজ ব্যালেন্স শেষ! আগে টালি-মেসেজ প্যাক কিনুন।"})
+
+    shop_name, shop_phone, _ = r
     c.execute("UPDATE users SET sms_bal = sms_bal - 1 WHERE user_id = ?", (uid,))
     conn.commit()
+
+    mk = InlineKeyboardMarkup()
+    mk.add(
+        InlineKeyboardButton("✅ SMS Sent (Done)", callback_data=f"sms_ok_{uid}"),
+        InlineKeyboardButton("❌ Cancel & Refund 1 SMS", callback_data=f"sms_no_{uid}")
+    )
+    msg = (
+        f"📩 **নতুন টালি-মেসেজ রিকোয়েস্ট!**\n"
+        f"• দোকান: **{shop_name}** (`{uid}`)\n"
+        f"• প্রাপক (কাস্টমার): **{party_name}**\n"
+        f"• মোবাইল নম্বর (ট্যাপ করে কপি করুন): `{phone}`\n\n"
+        f"📝 **মেসেজের বিবরণ (কপি করে পাঠিয়ে দিন):**\n"
+        f"`{text}`"
+    )
     try:
-        bot.send_message(ADMIN_ID, f"📤 **Tally SMS Request**\n• User: `{uid}`\n• To: `{phone}`\n• Msg: {text}", parse_mode="Markdown")
+        bot.send_message(ADMIN_ID, msg, parse_mode="Markdown", reply_markup=mk)
     except Exception:
         pass
-    return jsonify({"ok": True, "msg": f"✅ {phone} নম্বরে টালি-মেসেজ পাঠানো হয়েছে! (১টি মেসেজ কাটা হয়েছে)"})
+    return jsonify({"ok": True, "msg": f"✅ {phone} নম্বরে তাগাদা মেসেজ রিকোয়েস্ট পাঠানো হয়েছে! (১টি টালি-মেসেজ কাটা হয়েছে)"})
 
 @app.route('/api/party_report/<int:pid>')
 def api_party_report(pid):
@@ -769,12 +788,12 @@ def tg_check_bal(m):
     try:
         _, uid = m.text.strip().split()
         uid = uid.upper().strip()
-        c.execute("SELECT name, phone, balance, plan FROM users WHERE user_id = ?", (uid,))
+        c.execute("SELECT name, phone, balance, plan, COALESCE(sms_bal, 0) FROM users WHERE user_id = ?", (uid,))
         row = c.fetchone()
         if not row:
             bot.reply_to(m, "❌ এই User ID খুঁজে পাওয়া যায়নি!")
             return
-        bot.reply_to(m, f"👤 নাম: **{row[0]}** (`{uid}`)\n📞 ফোন: `{row[1]}`\n👑 প্ল্যান: **{row[3]}**\n💳 ব্যালেন্স: **{row[2]} TK**", parse_mode="Markdown")
+        bot.reply_to(m, f"👤 নাম: **{row}** (`{uid}`)\n📞 ফোন: `{row}`\n👑 প্ল্যান: **{row}**\n💳 ব্যালেন্স: **{row} TK** | 📩 SMS: **{row} টি**", parse_mode="Markdown")
     except Exception:
         bot.reply_to(m, "❌ নিয়ম: `/balance AK123456`", parse_mode="Markdown")
 
@@ -816,7 +835,7 @@ def tg_users(m):
         return
     c.execute("SELECT user_id, name, phone, balance, plan FROM users ORDER BY balance DESC")
     rows = c.fetchall()
-    tot_bal = sum(r[3] for r in rows)
+    tot_bal = sum(r for r in rows)
     msg = f"👥 **মোট ইউজার: {len(rows)} জন** | মোট ব্যালেন্স: **{tot_bal} TK**\n\n"
     for uid, name, phone, bal, plan in rows[:40]:
         msg += f"• `{uid}` ({name} - {phone}) ➔ **{bal} TK** [{plan}]\n"
@@ -835,18 +854,28 @@ def tg_cb(call):
     bot.answer_callback_query(call.id)
     data = call.data
 
-    if data.startswith("pin_ok_"):
+    if data.startswith("sms_ok_"):
+        uid = data.split("_")
+        bot.edit_message_text(f"✅ **SMS Sent!** `{uid}` এর টালি-মেসেজ পাঠানো সম্পন্ন হয়েছে।", ADMIN_ID, call.message.message_id, parse_mode="Markdown")
+
+    elif data.startswith("sms_no_"):
+        uid = data.split("_")
+        c.execute("UPDATE users SET sms_bal = COALESCE(sms_bal, 0) + 1 WHERE user_id = ?", (uid,))
+        conn.commit()
+        bot.edit_message_text(f"❌ **Cancelled!** `{uid}` কে ১টি টালি-মেসেজ ফেরত দেওয়া হয়েছে।", ADMIN_ID, call.message.message_id, parse_mode="Markdown")
+
+    elif data.startswith("pin_ok_"):
         parts = data.split("_")
-        uid, new_pin = parts[2], parts[3]
+        uid, new_pin = parts, parts
         c.execute("UPDATE users SET pin = ? WHERE user_id = ?", (new_pin, uid))
         conn.commit()
         bot.edit_message_text(f"✅ **PIN Updated!** `{uid}` এর নতুন PIN `{new_pin}` সেট করা হয়েছে।", ADMIN_ID, call.message.message_id, parse_mode="Markdown")
 
     elif data.startswith("dep_app_"):
-        dep_id = int(data.split("_")[2])
+        dep_id = int(data.split("_"))
         c.execute("SELECT user_id, base_amount, status FROM deposits WHERE id = ?", (dep_id,))
         row = c.fetchone()
-        if not row or row[2] != "Pending":
+        if not row or row != "Pending":
             bot.edit_message_text("⚠️ এই রিকোয়েস্টটি আগেই প্রসেস করা হয়েছে।", ADMIN_ID, call.message.message_id)
             return
         uid, amt, _ = row
@@ -856,16 +885,16 @@ def tg_cb(call):
         bot.edit_message_text(f"✅ **Approved!** `{uid}` এর ওয়ালেটে **{amt} TK** যোগ করা হয়েছে।", ADMIN_ID, call.message.message_id, parse_mode="Markdown")
 
     elif data.startswith("dep_rej_"):
-        dep_id = int(data.split("_")[2])
+        dep_id = int(data.split("_"))
         c.execute("UPDATE deposits SET status = 'Rejected' WHERE id = ? AND status = 'Pending'", (dep_id,))
         conn.commit()
         bot.edit_message_text("❌ ডিপোজিট রিকোয়েস্ট বাতিল করা হয়েছে।", ADMIN_ID, call.message.message_id)
 
     elif data.startswith("rec_ok_"):
-        rec_id = int(data.split("_")[2])
+        rec_id = int(data.split("_"))
         c.execute("SELECT user_id, operator, number, amount, status FROM recharges WHERE id = ?", (rec_id,))
         row = c.fetchone()
-        if not row or row[4] != "Processing":
+        if not row or row != "Processing":
             bot.edit_message_text("⚠️ এই রিচার্জ অর্ডারটি আগেই আপডেট করা হয়েছে।", ADMIN_ID, call.message.message_id)
             return
         uid, op, num, amt, _ = row
@@ -874,10 +903,10 @@ def tg_cb(call):
         bot.edit_message_text(f"✅ **Recharge Success (#{rec_id})!**\n`{op}` - `{num}` ({amt} TK) কাস্টমারের অ্যাপে Success দেখানো হচ্ছে।", ADMIN_ID, call.message.message_id, parse_mode="Markdown")
 
     elif data.startswith("rec_no_"):
-        rec_id = int(data.split("_")[2])
+        rec_id = int(data.split("_"))
         c.execute("SELECT user_id, amount, status FROM recharges WHERE id = ?", (rec_id,))
         row = c.fetchone()
-        if not row or row[2] != "Processing":
+        if not row or row != "Processing":
             bot.edit_message_text("⚠️ এই রিচার্জ অর্ডারটি আগেই আপডেট করা হয়েছে।", ADMIN_ID, call.message.message_id)
             return
         uid, amt, _ = row
