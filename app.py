@@ -22,6 +22,7 @@ c.execute('''CREATE TABLE IF NOT EXISTS users (
     plan TEXT DEFAULT 'Free',
     plan_expiry INTEGER DEFAULT 0,
     pin_lock INTEGER DEFAULT 0,
+    sms_bal INTEGER DEFAULT 5,
     created_at TEXT
 )''')
 
@@ -101,6 +102,7 @@ c.execute('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, val TEXT)'
 conn.commit()
 for col_sql in [
     "ALTER TABLE users ADD COLUMN pin_lock INTEGER DEFAULT 0",
+    "ALTER TABLE users ADD COLUMN sms_bal INTEGER DEFAULT 5",
     "ALTER TABLE recharges ADD COLUMN pack_title TEXT DEFAULT 'Direct Recharge'",
     "ALTER TABLE recharges ADD COLUMN order_date TEXT DEFAULT ''"
 ]:
@@ -154,6 +156,14 @@ def get_sub_prices():
         "yearly": int(get_setting("sub_yearly", "450"))
     }
 
+def silent_10min_checkpoint():
+    while True:
+        time.sleep(600)
+        try:
+            conn.commit()
+        except Exception:
+            pass
+
 def auto_backup_loop():
     while True:
         time.sleep(86400)
@@ -164,7 +174,6 @@ def auto_backup_loop():
                         bot.send_document(ADMIN_ID, f, caption="🔄 **Daily Auto AmarKhata Backup (24h)**", parse_mode="Markdown")
             except Exception:
                 pass
-
 def gen_uid():
     while True:
         uid = "AK" + "".join(random.choices(string.digits, k=6))
@@ -188,6 +197,7 @@ def check_plan_active(uid):
         conn.commit()
         return "Free", 0
     return plan, exp
+
 @app.route('/')
 def index():
     return render_template('index.html')
@@ -211,7 +221,7 @@ def api_auth():
             return jsonify({"ok": False, "msg": "এই নম্বরে আগেই অ্যাকাউন্ট খোলা আছে! লগইন করুন।"})
         uid = gen_uid()
         now_s = time.strftime("%Y-%m-%d %H:%M")
-        c.execute("INSERT INTO users (user_id, name, phone, pin, balance, plan, plan_expiry, pin_lock, created_at) VALUES (?, ?, ?, ?, 0, 'Free', 0, 0, ?)", (uid, name, phone, pin, now_s))
+        c.execute("INSERT INTO users (user_id, name, phone, pin, balance, plan, plan_expiry, pin_lock, sms_bal, created_at) VALUES (?, ?, ?, ?, 0, 'Free', 0, 0, 5, ?)", (uid, name, phone, pin, now_s))
         c.execute("INSERT INTO businesses (user_id, biz_name, is_primary) VALUES (?, ?, 1)", (uid, name))
         conn.commit()
         try:
@@ -256,7 +266,6 @@ def api_forgot_pin():
     except Exception:
         pass
     return jsonify({"ok": True, "msg": "আপনার PIN রিসেট রিকোয়েস্ট অ্যাডমিনের কাছে পাঠানো হয়েছে! ভেরিফাই হলেই নতুন PIN দিয়ে লগইন করতে পারবেন।"})
-
 @app.route('/api/security', methods=['POST'])
 def api_security():
     d = request.json
@@ -274,7 +283,7 @@ def api_security():
             return jsonify({"ok": False, "msg": "নতুন PIN কমপক্ষে ৪ সংখ্যার হতে হবে!"})
         c.execute("SELECT pin FROM users WHERE user_id = ?", (uid,))
         r = c.fetchone()
-        if not r or r[0] != old_p:
+        if not r or r != old_p:
             return jsonify({"ok": False, "msg": "বর্তমান PIN ভুল দিয়েছেন!"})
         c.execute("UPDATE users SET pin = ? WHERE user_id = ?", (new_p, uid))
         conn.commit()
@@ -283,7 +292,7 @@ def api_security():
 
 @app.route('/api/dashboard/<uid>')
 def api_dashboard(uid):
-    c.execute("SELECT user_id, name, phone, balance, pin_lock, pin FROM users WHERE user_id = ?", (uid,))
+    c.execute("SELECT user_id, name, phone, balance, pin_lock, pin, COALESCE(sms_bal, 5) FROM users WHERE user_id = ?", (uid,))
     u = c.fetchone()
     if not u:
         return jsonify({"ok": False})
@@ -291,31 +300,31 @@ def api_dashboard(uid):
     exp_str = time.strftime("%d %b %Y", time.localtime(exp)) if exp > 0 else "Lifetime Free"
 
     c.execute("SELECT id, biz_name, is_primary FROM businesses WHERE user_id = ?", (uid,))
-    biz_list = [{"id": r[0], "name": r[1], "is_primary": r[2]} for r in c.fetchall()]
+    biz_list = [{"id": r, "name": r, "is_primary": r} for r in c.fetchall()]
     active_biz = request.args.get("biz_id", type=int)
     if not active_biz and biz_list:
-        active_biz = biz_list[0]["id"]
+        active_biz = biz_list["id"]
 
     c.execute("SELECT id, name, phone, type, balance, updated_at FROM parties WHERE user_id = ? AND biz_id = ? ORDER BY updated_at DESC", (uid, active_biz))
-    parties = [{"id": r[0], "name": r[1], "phone": r[2], "type": r[3], "balance": r[4], "updated_at": r[5]} for r in c.fetchall()]
+    parties = [{"id": r, "name": r, "phone": r, "type": r, "balance": r, "updated_at": r} for r in c.fetchall()]
 
     total_pabo = sum(p["balance"] for p in parties if p["balance"] > 0)
     total_debo = sum(abs(p["balance"]) for p in parties if p["balance"] < 0)
 
     c.execute("SELECT id, tx_type, amount, note, created_at FROM cashbox WHERE user_id = ? AND biz_id = ? ORDER BY id DESC LIMIT 30", (uid, active_biz))
-    cash_logs = [{"id": r[0], "type": r[1], "amount": r[2], "note": r[3], "date": r[4]} for r in c.fetchall()]
+    cash_logs = [{"id": r, "type": r, "amount": r, "note": r, "date": r} for r in c.fetchall()]
     c.execute("SELECT COALESCE(SUM(CASE WHEN tx_type='in' THEN amount ELSE -amount END), 0) FROM cashbox WHERE user_id = ? AND biz_id = ?", (uid, active_biz))
-    cash_bal = c.fetchone()[0]
+    cash_bal = c.fetchone()
 
     c.execute("SELECT id, operator, number, amount, pack_title, status, created_at FROM recharges WHERE user_id = ? ORDER BY id DESC LIMIT 20", (uid,))
-    recharges = [{"id": r[0], "op": r[1], "num": r[2], "amt": r[3], "pack": r[4], "status": r[5], "date": r[6]} for r in c.fetchall()]
+    recharges = [{"id": r, "op": r, "num": r, "amt": r, "pack": r, "status": r, "date": r} for r in c.fetchall()]
 
     c.execute("SELECT id, operator, category, title, validity, price FROM recharge_packs ORDER BY price ASC")
-    packs = [{"id": r[0], "op": r[1], "cat": r[2], "title": r[3], "val": r[4], "price": r[5]} for r in c.fetchall()]
+    packs = [{"id": r, "op": r, "cat": r, "title": r, "val": r, "price": r} for r in c.fetchall()]
 
     return jsonify({
         "ok": True,
-        "user": {"id": u[0], "name": u[1], "phone": u[2], "balance": u[3], "pin_lock": u[4], "pin": u[5], "plan": plan, "expiry": exp_str},
+        "user": {"id": u, "name": u, "phone": u, "balance": u, "pin_lock": u, "pin": u, "sms_bal": u, "plan": plan, "expiry": exp_str},
         "businesses": biz_list,
         "active_biz": active_biz,
         "parties": parties,
@@ -328,6 +337,51 @@ def api_dashboard(uid):
         "sub_prices": get_sub_prices(),
         "apk_url": get_setting("apk_url", DEFAULT_APP_URL)
     })
+
+@app.route('/api/buy_sms', methods=['POST'])
+def api_buy_sms():
+    d = request.json
+    uid = d.get("user_id")
+    qty = int(d.get("qty", 0))
+    packs = {25: 20, 100: 70, 200: 120, 350: 200, 650: 350}
+    if qty not in packs:
+        return jsonify({"ok": False, "msg": "ভুল মেসেজ প্যাক!"})
+    price = packs[qty]
+    if get_user_bal(uid) < price:
+        return jsonify({"ok": False, "msg": f"ওয়ালেটে পর্যাপ্ত ব্যালেন্স নেই! {price}৳ প্রয়োজন।"})
+    c.execute("UPDATE users SET balance = balance - ?, sms_bal = COALESCE(sms_bal, 0) + ? WHERE user_id = ?", (price, qty, uid))
+    conn.commit()
+    try:
+        bot.send_message(ADMIN_ID, f"📩 **টালি-মেসেজ বিক্রি!**\n• User ID: `{uid}`\n• প্যাক: **{qty} SMS** ({price} TK)", parse_mode="Markdown")
+    except Exception:
+        pass
+    return jsonify({"ok": True, "msg": f"অভিনন্দন! আপনার অ্যাকাউন্টে {qty}টি টালি-মেসেজ যোগ হয়েছে।"})
+
+@app.route('/api/send_tally_sms', methods=['POST'])
+def api_send_tally_sms():
+    d = request.json
+    uid = d.get("user_id")
+    phone = d.get("phone", "").strip()
+    text = d.get("text", "").strip()
+    if len(phone) < 11:
+        return jsonify({"ok": False, "msg": "কাস্টমারের সঠিক মোবাইল নম্বর সেভ করা নেই!"})
+    c.execute("SELECT COALESCE(sms_bal, 0) FROM users WHERE user_id = ?", (uid,))
+    r = c.fetchone()
+    if not r or r < 1:
+        return jsonify({"ok": False, "msg": "আপনার টালি-মেসেজ ব্যালেন্স শেষ! আগে টালি-মেসেজ প্যাক কিনুন।"})
+    c.execute("UPDATE users SET sms_bal = sms_bal - 1 WHERE user_id = ?", (uid,))
+    conn.commit()
+    try:
+        bot.send_message(ADMIN_ID, f"📤 **Tally SMS Request**\n• User: `{uid}`\n• To: `{phone}`\n• Msg: {text}", parse_mode="Markdown")
+    except Exception:
+        pass
+    return jsonify({"ok": True, "msg": f"✅ {phone} নম্বরে টালি-মেসেজ পাঠানো হয়েছে! (১টি মেসেজ কাটা হয়েছে)"})
+
+@app.route('/api/party_report/<int:pid>')
+def api_party_report(pid):
+    c.execute("SELECT tx_type, amount, note, created_at FROM transactions WHERE party_id = ? ORDER BY id ASC", (pid,))
+    logs = [{"type": r, "amount": r, "note": r, "date": r} for r in c.fetchall()]
+    return jsonify({"ok": True, "logs": logs})
 @app.route('/api/add_business', methods=['POST'])
 def api_add_business():
     d = request.json
@@ -336,7 +390,7 @@ def api_add_business():
         return jsonify({"ok": False, "msg": "ব্যবসার নাম লিখুন!"})
     plan, _ = check_plan_active(uid)
     c.execute("SELECT COUNT(*) FROM businesses WHERE user_id = ?", (uid,))
-    cnt = c.fetchone()[0]
+    cnt = c.fetchone()
     if plan == "Free" and cnt >= 1:
         return jsonify({"ok": False, "msg": "ফ্রি প্ল্যানে ১টির বেশি ব্যবসা যোগ করা যায় না! Gold সাবস্ক্রিপশন নিন।"})
     if plan == "Monthly Gold" and cnt >= 3:
@@ -354,7 +408,7 @@ def api_add_party():
         return jsonify({"ok": False, "msg": "নাম লিখুন!"})
     plan, _ = check_plan_active(uid)
     c.execute("SELECT COUNT(*) FROM parties WHERE user_id = ?", (uid,))
-    if plan == "Free" and c.fetchone()[0] >= 20:
+    if plan == "Free" and c.fetchone() >= 20:
         return jsonify({"ok": False, "msg": "ফ্রি প্ল্যানে সর্বোচ্চ ২০ জন কাস্টমার/সাপ্লায়ার যোগ করা যায়! Gold সাবস্ক্রিপশন নিন।"})
     c.execute("INSERT INTO parties (user_id, biz_id, name, phone, type, balance, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?)", (uid, biz_id, name, phone, ptype, int(time.time())))
     conn.commit()
@@ -377,7 +431,7 @@ def api_party_tx():
 @app.route('/api/party_history/<int:pid>')
 def api_party_history(pid):
     c.execute("SELECT tx_type, amount, note, created_at FROM transactions WHERE party_id = ? ORDER BY id DESC LIMIT 30", (pid,))
-    logs = [{"type": r[0], "amount": r[1], "note": r[2], "date": r[3]} for r in c.fetchall()]
+    logs = [{"type": r, "amount": r, "note": r, "date": r} for r in c.fetchall()]
     return jsonify({"ok": True, "logs": logs})
 
 @app.route('/api/cash_tx', methods=['POST'])
@@ -526,7 +580,7 @@ def tg_admin_panel(m):
     sp = get_sub_prices()
     msg = (
         "👑 **AmarKhata অ্যাডমিন কন্ট্রোল প্যানেল**\n"
-        f"• ব্যাকআপ: **{bk_stat}** | সাবস্ক্রিপশন: ১মাস **{sp['monthly']}৳**, ৬মাস **{sp['halfyearly']}৳**, ১বছর **{sp['yearly']}৳**\n\n"
+        f"• ব্যাকআপ: **{bk_stat}** (১০মি. সাইলেন্ট + ২৪ঘ. ফাইল) | সাবস্ক্রিপশন: ১মাস **{sp['monthly']}৳**, ৬মাস **{sp['halfyearly']}৳**, ১বছর **{sp['yearly']}৳**\n\n"
         "💳 **ওয়ালেট ও ইউজার:**\n"
         "• ব্যালেন্স চেক: `/balance AK123456`\n"
         "• ব্যালেন্স যোগ: `/addbalance AK123456 500`\n"
@@ -585,7 +639,7 @@ def tg_set_applink(m):
         set_setting("apk_url", link.strip())
         bot.reply_to(m, f"✅ অ্যাপ লিংক আপডেট হয়েছে:\n{link.strip()}")
     except Exception:
-        bot.reply_to(m, "❌ নিয়ম: `/setapplink https://amarkhata-app.onrender.com`", parse_mode="Markdown")
+        bot.reply_to(m, "❌ নিয়ম: `/setapplink https://t.me/AmarKhataApp/3`", parse_mode="Markdown")
 @bot.message_handler(commands=['packs'])
 def tg_list_packs(m):
     if m.from_user.id != ADMIN_ID:
@@ -813,7 +867,7 @@ def run_bot():
 
 if __name__ == "__main__":
     threading.Thread(target=run_bot, daemon=True).start()
+    threading.Thread(target=silent_10min_checkpoint, daemon=True).start()
     threading.Thread(target=auto_backup_loop, daemon=True).start()
     port = int(os.environ.get("PORT", 8080))
     app.run(host="0.0.0.0", port=port)
-    
