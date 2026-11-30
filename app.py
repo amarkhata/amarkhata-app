@@ -3,7 +3,7 @@ from flask import Flask, render_template, request, jsonify
 import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo, MenuButtonWebApp
 
-BOT_TOKEN = "9055363036:AAFyjBS8mXGBUjwtme8Scs95VodDZYqIdjw"
+BOT_TOKEN = "9055363036:AAGCmuNTQGWrIZnuffsjyMWAYFlq_sp7-qY"
 ADMIN_ID = 7086003511
 DEFAULT_APP_URL = "https://amarkhata-app.onrender.com"
 
