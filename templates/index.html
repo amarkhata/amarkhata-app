@@ -56,13 +56,14 @@
   .pack-card { background: #f9f9f9; border: 1px solid #eee; border-radius: 10px; padding: 12px; margin-top: 10px; display: flex; justify-content: space-between; align-items: center; }
   .pack-price-pill { background: #b71c1c; color: #fff; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 13px; border: none; cursor: pointer; }
   .pill-outline { border: 1px solid #c62828; color: #c62828; background: #fff; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer; }
-</style>
+ </style>
+<script>document.write('<scr'+'ipt src="https://unpkg.com' + '/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></scr'+'ipt>');</script>
 </head>
 <body>
 
 <div id="authScreen" style="padding: 25px 16px; max-width: 420px; margin: auto;">
   <div style="text-align:center; margin-bottom:20px;">
-    <h1 style="color:#c62828; font-size:28px;">📕 আমারখাতা (AmarKhata)</h1>
+    <h1 style="color:#c62828; font-size:21px; white-space:nowrap;">📕 আমারখাতা (AmarKhata)</h1>
     <p style="color:#666; font-size:13px;">ডিজিটাল বাকি হিসাব, মোবাইল রিচার্জ ও ওয়ালেট</p>
   </div>
   <div class="card">
@@ -338,7 +339,7 @@
     </table>
   </div>
   <div style="display:flex; gap:8px; margin-top:10px;">
-    <button class="btn-red" onclick="window.print()">📥 ডাউনলোড PDF</button>
+    <button class="btn-red" onclick="downloadReportPDF()">📥 ডাউনলোড PDF</button>
     <button class="btn-green" onclick="shareTagadaText()">📤 রিপোর্ট শেয়ার</button>
   </div>
   <button class="inp" onclick="closeModal('reportModal')">বন্ধ করুন</button>
@@ -618,6 +619,18 @@ async function openFullReport() {
   activeReportLogs = d.logs || [];
   renderReportTable(activeReportLogs);
   openModal('reportModal');
+}
+ 
+function downloadReportPDF() {
+  const el = document.getElementById('printableReport');
+  const fname = (activePartyObj ? activePartyObj.name : 'AmarKhata') + '_Report.pdf';
+  html2pdf().set({
+    margin: 10,
+    filename: fname,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2 },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+  }).from(el).save();
 }
 
 function filterReportDays(days) {
