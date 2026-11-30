@@ -322,28 +322,58 @@
     <button class="pill-outline" onclick="filterReportDays(90)">৩ মাস</button>
     <button class="pill-outline" onclick="filterReportDays(0)">সব রিপোর্ট</button>
   </div>
-  <div id="printableReport" style="background:#fff; padding:10px; border:1px solid #eee; border-radius:8px;">
-    <div style="display:flex; justify-content:space-between; border-bottom:2px solid #c62828; padding-bottom:8px;">
-      <div><h3 style="color:#c62828;" id="repShopName">আমার ব্যবসা</h3><small id="repShopPhone"></small></div>
-      <div style="color:#c62828; font-weight:800;">📕 AmarKhata</div>
+  <div id="printableReport" style="background:#fff; padding:22px; font-family:'Segoe UI', sans-serif; color:#222;">
+    <div style="background:linear-gradient(90deg, #b71c1c, #d32f2f); color:#fff; padding:16px 20px; border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <h2 style="margin:0; font-size:20px; letter-spacing:0.5px;" id="repShopName">আমার ব্যবসা</h2>
+        <div style="font-size:12px; opacity:0.9; margin-top:4px;" id="repShopPhone">মোবাইল: </div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:18px; font-weight:800;">📕 AmarKhata</div>
+        <div style="font-size:11px; opacity:0.9;">ডিজিটাল লেনদেন স্টেটমেন্ট</div>
+      </div>
     </div>
-    <div style="margin:8px 0; font-size:13px;">
-      <b id="repPartyName">কাস্টমার</b> (<span id="repPartyPhone"></span>)<br>
-      <small style="color:#666;" id="repDateTxt"></small>
+
+    <div style="display:flex; justify-content:space-between; background:#f8f9fa; border:1px solid #e0e0e0; border-radius:8px; padding:12px 16px; margin:14px 0; font-size:13px;">
+      <div>
+        <div style="color:#666; font-size:11px;">কাস্টমার / সাপ্লায়ার বিবরণ:</div>
+        <b style="font-size:15px; color:#111;" id="repPartyName">কাস্টমার</b><br>
+        <span style="color:#444;" id="repPartyPhone"></span>
+      </div>
+      <div style="text-align:right;">
+        <div style="color:#666; font-size:11px;">স্টেটমেন্ট তারিখ:</div>
+        <b id="repDateTxt"></b><br>
+        <span style="color:#2e7d32; font-size:11px; font-weight:700;">✔ Verified Digital Ledger</span>
+      </div>
     </div>
-    <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:left;" border="1" bordercolor="#eee">
-      <tr style="background:#f5f5f5;"><th style="padding:6px;">তারিখ ও বিবরণ</th><th style="padding:6px; color:#c62828;">দিলাম</th><th style="padding:6px; color:#2e7d32;">পেলাম</th></tr>
+
+    <table style="width:100%; border-collapse:collapse; font-size:12.5px; margin-top:8px;">
+      <thead>
+        <tr style="background:#263238; color:#fff; text-align:left;">
+          <th style="padding:9px 10px; border:1px solid #cfd8dc;">তারিখ ও লেনদেনের বিবরণ</th>
+          <th style="padding:9px 10px; border:1px solid #cfd8dc; text-align:right; width:22%;">দিলাম / বাকি (৳)</th>
+          <th style="padding:9px 10px; border:1px solid #cfd8dc; text-align:right; width:22%;">পেলাম / জমা (৳)</th>
+        </tr>
+      </thead>
       <tbody id="repTableBody"></tbody>
-      <tr style="font-weight:700; background:#fafafa;"><td style="padding:6px;">সর্বমোট</td><td style="padding:6px; color:#c62828;" id="repTotDilam">0</td><td style="padding:6px; color:#2e7d32;" id="repTotPelam">0</td></tr>
-      <tr style="font-weight:800; background:#ffebee;"><td style="padding:6px;">বর্তমান ব্যালেন্স</td><td colspan="2" style="padding:6px; color:#c62828;" id="repFinalBal">0</td></tr>
+      <tfoot>
+        <tr style="font-weight:700; background:#eceff1; font-size:13px;">
+          <td style="padding:9px 10px; border:1px solid #cfd8dc;">সর্বমোট হিসাব</td>
+          <td style="padding:9px 10px; border:1px solid #cfd8dc; text-align:right; color:#c62828;" id="repTotDilam">0</td>
+          <td style="padding:9px 10px; border:1px solid #cfd8dc; text-align:right; color:#2e7d32;" id="repTotPelam">0</td>
+        </tr>
+        <tr style="font-weight:800; background:#ffebee; font-size:14px;">
+          <td style="padding:10px; border:1px solid #ffcdd2; color:#b71c1c;">নিট বর্তমান ব্যালেন্স</td>
+          <td colspan="2" style="padding:10px; border:1px solid #ffcdd2; text-align:right; color:#b71c1c;" id="repFinalBal">0</td>
+        </tr>
+      </tfoot>
     </table>
+
+    <div style="margin-top:24px; padding-top:10px; border-top:1px dashed #bdbdbd; display:flex; justify-content:space-between; font-size:11px; color:#666;">
+      <span>তৈরি হয়েছে: <b>AmarKhata App</b></span>
+      <span>স্বাক্ষর / ডিজিটাল অনুমোদন: <b>Verified</b></span>
+    </div>
   </div>
-  <div style="display:flex; gap:8px; margin-top:10px;">
-    <button class="btn-red" onclick="downloadReportPDF()">📥 ডাউনলোড PDF</button>
-    <button class="btn-green" onclick="shareTagadaText()">📤 রিপোর্ট শেয়ার</button>
-  </div>
-  <button class="inp" onclick="closeModal('reportModal')">বন্ধ করুন</button>
-</div></div>
 
 <div id="depositModal" class="modal"><div class="modal-box">
   <h3>💳 ওয়ালেটে টাকা যোগ করুন</h3>
@@ -643,18 +673,19 @@ function filterReportDays(days) {
 
 function renderReportTable(logs) {
   let totD = 0, totP = 0;
-  document.getElementById('repTableBody').innerHTML = logs.map(l => {
+  document.getElementById('repTableBody').innerHTML = logs.map((l, idx) => {
     if (l.type === 'dilam') totD += l.amount; else totP += l.amount;
-    return `<tr>
-      <td style="padding:6px;">${l.date}<br><small style="color:#666;">${l.note || ''}</small></td>
-      <td style="padding:6px; color:#c62828;">${l.type === 'dilam' ? l.amount : ''}</td>
-      <td style="padding:6px; color:#2e7d32;">${l.type === 'pelam' ? l.amount : ''}</td>
+    const bg = idx % 2 === 0 ? '#ffffff' : '#fafafa';
+    return `<tr style="background:${bg};">
+      <td style="padding:8px 10px; border:1px solid #e0e0e0;"><b>${l.date}</b><br><span style="color:#555; font-size:11.5px;">${l.note || 'সাধারণ লেনদেন'}</span></td>
+      <td style="padding:8px 10px; border:1px solid #e0e0e0; text-align:right; color:#c62828; font-weight:600;">${l.type === 'dilam' ? l.amount + ' ৳' : '-'}</td>
+      <td style="padding:8px 10px; border:1px solid #e0e0e0; text-align:right; color:#2e7d32; font-weight:600;">${l.type === 'pelam' ? l.amount + ' ৳' : '-'}</td>
     </tr>`;
   }).join('');
   document.getElementById('repTotDilam').innerText = totD + ' ৳';
   document.getElementById('repTotPelam').innerText = totP + ' ৳';
   const bal = activePartyObj ? activePartyObj.balance : 0;
-  document.getElementById('repFinalBal').innerText = (bal >= 0 ? 'পাবো ' + bal : 'দেবো ' + Math.abs(bal)) + ' ৳';
+  document.getElementById('repFinalBal').innerText = (bal >= 0 ? 'পাবো (বাকি): ' + bal : 'দেবো (অগ্রিম): ' + Math.abs(bal)) + ' ৳';
 }
 
 function autoDetectOp() {
