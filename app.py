@@ -3,7 +3,7 @@ from flask import Flask, render_template, request, jsonify
 import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo, MenuButtonWebApp
 
-BOT_TOKEN = "9055363036:AAGCmuNTQGWrIZnuffsjyMWAYFlq_sp7-qY"
+BOT_TOKEN = "9055363036:AAE2KqmjP1jjFLkn5AZ2mpnmf1i6P-ZuO0w"
 ADMIN_ID = 7086003511
 DEFAULT_APP_URL = "https://amarkhata-app.onrender.com"
 
@@ -857,13 +857,21 @@ def tg_cb(call):
         bot.edit_message_text(f"❌ **Cancelled & Refunded!** `{uid}` কে **{amt} TK** ফেরত দেওয়া হয়েছে।", ADMIN_ID, call.message.message_id, parse_mode="Markdown")
 
 def run_bot():
-    try:
-        bot.remove_webhook()
-        time.sleep(2)
-        bot.set_chat_menu_button(menu_button=MenuButtonWebApp(type="web_app", text="Open App", web_app=WebAppInfo(url=DEFAULT_APP_URL)))
-    except Exception:
-        pass
-    bot.infinity_polling(skip_pending=True)
+    while True:
+        try:
+            bot.remove_webhook()
+            time.sleep(2)
+            bot.set_chat_menu_button(
+                menu_button=MenuButtonWebApp(
+                    type="web_app",
+                    text="Open App",
+                    web_app=WebAppInfo(url=DEFAULT_APP_URL)
+                )
+            )
+            bot.infinity_polling(timeout=20, long_polling_timeout=10, skip_pending=True)
+        except Exception as e:
+            print("Bot error, restarting in 5s:", e)
+            time.sleep(5)
 
 if __name__ == "__main__":
     threading.Thread(target=run_bot, daemon=True).start()
