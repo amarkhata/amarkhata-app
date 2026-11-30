@@ -330,57 +330,48 @@
     <button class="btn-red" style="margin-top:0; padding:10px; font-size:13px;" onclick="downloadReportPDF()">📥 ডাউনলোড PDF</button>
     <button class="btn-green" style="margin-top:0; padding:10px; font-size:13px;" onclick="shareTagadaText()">📤 রিপোর্ট শেয়ার</button>
   </div>
-  <div id="printableReport" style="background:#fff; padding:22px; font-family:'Segoe UI', sans-serif; color:#222;">
-    <div style="background:linear-gradient(90deg, #b71c1c, #d32f2f); color:#fff; padding:16px 20px; border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
+  <div id="printableReport" style="background:#ffffff; padding:24px 20px; font-family:'Segoe UI', sans-serif; color:#222; width:100%;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:18px;">
       <div>
-        <h2 style="margin:0; font-size:20px; letter-spacing:0.5px;" id="repShopName">আমার ব্যবসা</h2>
-        <div style="font-size:12px; opacity:0.9; margin-top:4px;" id="repShopPhone">মোবাইল: </div>
+        <div style="font-size:19px; font-weight:700; color:#b71c1c;" id="repShopName">আমার ব্যবসা</div>
+        <div style="font-size:12px; color:#333; margin-top:2px;" id="repShopPhone">মোবাইল নম্বরঃ </div>
       </div>
-      <div style="text-align:right;">
-        <div style="font-size:18px; font-weight:800;">📕 AmarKhata</div>
-        <div style="font-size:11px; opacity:0.9;">ডিজিটাল লেনদেন স্টেটমেন্ট</div>
-      </div>
+      <div style="color:#c62828; font-size:18px; font-weight:800;">📕 AmarKhata</div>
     </div>
 
-    <div style="display:flex; justify-content:space-between; background:#f8f9fa; border:1px solid #e0e0e0; border-radius:8px; padding:12px 16px; margin:14px 0; font-size:13px;">
-      <div>
-        <div style="color:#666; font-size:11px;">কাস্টমার / সাপ্লায়ার বিবরণ:</div>
-        <b style="font-size:15px; color:#111;" id="repPartyName">কাস্টমার</b><br>
-        <span style="color:#444;" id="repPartyPhone"></span>
-      </div>
-      <div style="text-align:right;">
-        <div style="color:#666; font-size:11px;">স্টেটমেন্ট তারিখ:</div>
-        <b id="repDateTxt"></b><br>
-        <span style="color:#2e7d32; font-size:11px; font-weight:700;">✔ Verified Digital Ledger</span>
-      </div>
+    <div style="margin-bottom:16px;">
+      <div style="font-size:16px; font-weight:700; color:#111;" id="repPartyName">কাস্টমার</div>
+      <div style="font-size:12px; color:#333; margin-top:2px;">(Ph: <span id="repPartyPhone"></span>)</div>
+      <div style="font-size:11.5px; color:#555; margin-top:6px;" id="repDateTxt"></div>
     </div>
 
-    <table style="width:100%; border-collapse:collapse; font-size:12.5px; margin-top:8px;">
+    <table style="width:100%; border-collapse:collapse; font-size:12px;">
       <thead>
-        <tr style="background:#263238; color:#fff; text-align:left;">
-          <th style="padding:9px 10px; border:1px solid #cfd8dc;">তারিখ ও লেনদেনের বিবরণ</th>
-          <th style="padding:9px 10px; border:1px solid #cfd8dc; text-align:right; width:22%;">দিলাম / বাকি (৳)</th>
-          <th style="padding:9px 10px; border:1px solid #cfd8dc; text-align:right; width:22%;">পেলাম / জমা (৳)</th>
+        <tr style="background:#f3f4f6; color:#333; border-top:1px solid #e5e7eb; border-bottom:1px solid #e5e7eb;">
+          <th style="padding:10px 8px; text-align:left; width:30%;">তারিখ</th>
+          <th style="padding:10px 8px; text-align:left; width:32%;">বিবরণ</th>
+          <th style="padding:10px 8px; text-align:right; width:19%;">দিলাম</th>
+          <th style="padding:10px 8px; text-align:right; width:19%;">পেলাম</th>
         </tr>
       </thead>
       <tbody id="repTableBody"></tbody>
       <tfoot>
-        <tr style="font-weight:700; background:#eceff1; font-size:13px;">
-          <td style="padding:9px 10px; border:1px solid #cfd8dc;">সর্বমোট হিসাব</td>
-          <td style="padding:9px 10px; border:1px solid #cfd8dc; text-align:right; color:#c62828;" id="repTotDilam">0</td>
-          <td style="padding:9px 10px; border:1px solid #cfd8dc; text-align:right; color:#2e7d32;" id="repTotPelam">0</td>
+        <tr style="border-top:1px solid #e5e7eb; border-bottom:1px solid #e5e7eb; font-weight:700; font-size:13px;">
+          <td style="padding:11px 8px;"></td>
+          <td style="padding:11px 8px; text-align:right; color:#333;">সর্বমোট</td>
+          <td style="padding:11px 8px; text-align:right; background:#fdf2f4; color:#c62828;" id="repTotDilam">0</td>
+          <td style="padding:11px 8px; text-align:right; background:#f2fbf6; color:#2e7d32;" id="repTotPelam">0</td>
         </tr>
-        <tr style="font-weight:800; background:#ffebee; font-size:14px;">
-          <td style="padding:10px; border:1px solid #ffcdd2; color:#b71c1c;">নিট বর্তমান ব্যালেন্স</td>
-          <td colspan="2" style="padding:10px; border:1px solid #ffcdd2; text-align:right; color:#b71c1c;" id="repFinalBal">0</td>
+        <tr style="border-bottom:1px solid #e5e7eb; font-weight:800; font-size:13.5px;">
+          <td style="padding:11px 8px;"></td>
+          <td style="padding:11px 8px; text-align:right; color:#333;">ব্যালেন্স</td>
+          <td style="padding:11px 8px; text-align:right; background:#fdf2f4; color:#c62828;" id="repBalDilam"></td>
+          <td style="padding:11px 8px; text-align:right; background:#f2fbf6; color:#2e7d32;" id="repBalPelam"></td>
         </tr>
       </tfoot>
     </table>
 
-    <div style="margin-top:24px; padding-top:10px; border-top:1px dashed #bdbdbd; display:flex; justify-content:space-between; font-size:11px; color:#666;">
-      <span>তৈরি হয়েছে: <b>AmarKhata App</b></span>
-      <span>স্বাক্ষর / ডিজিটাল অনুমোদন: <b>Verified</b></span>
-    </div>
+    <div style="text-align:right; font-size:10.5px; color:#666; margin-top:20px;">Page no. 1 of 1</div>
   </div>
 
 <div id="depositModal" class="modal"><div class="modal-box">
@@ -687,20 +678,57 @@ function filterReportDays(days) {
 }
 
 function renderReportTable(logs) {
-  let totD = 0, totP = 0;
-  document.getElementById('repTableBody').innerHTML = logs.map((l, idx) => {
-    if (l.type === 'dilam') totD += l.amount; else totP += l.amount;
-    const bg = idx % 2 === 0 ? '#ffffff' : '#fafafa';
-    return `<tr style="background:${bg};">
-      <td style="padding:8px 10px; border:1px solid #e0e0e0;"><b>${l.date}</b><br><span style="color:#555; font-size:11.5px;">${l.note || 'সাধারণ লেনদেন'}</span></td>
-      <td style="padding:8px 10px; border:1px solid #e0e0e0; text-align:right; color:#c62828; font-weight:600;">${l.type === 'dilam' ? l.amount + ' ৳' : '-'}</td>
-      <td style="padding:8px 10px; border:1px solid #e0e0e0; text-align:right; color:#2e7d32; font-weight:600;">${l.type === 'pelam' ? l.amount + ' ৳' : '-'}</td>
+  let totD = 0, totP = 0, runningBal = 0;
+  document.getElementById('repTableBody').innerHTML = logs.map(l => {
+    if (l.type === 'dilam') {
+      totD += l.amount;
+      runningBal += l.amount;
+    } else {
+      totP += l.amount;
+      runningBal -= l.amount;
+    }
+    const badgeColor = runningBal > 0 ? '#c62828' : (runningBal < 0 ? '#2e7d32' : '#555');
+    const badgeBg = runningBal > 0 ? '#ffebee' : (runningBal < 0 ? '#e8f5e9' : '#f3f4f6');
+    const badgeTxt = runningBal >= 0 ? 'পাবো ' + runningBal : 'দেবো ' + Math.abs(runningBal);
+
+    return `<tr style="border-bottom:1px solid #f0f0f0;">
+      <td style="padding:10px 8px; vertical-align:top;">
+        <div style="color:#333; font-size:11.5px;">${l.date}</div>
+        <span style="display:inline-block; margin-top:4px; padding:2px 8px; border-radius:12px; font-size:10.5px; font-weight:700; background:${badgeBg}; color:${badgeColor};">${badgeTxt}</span>
+      </td>
+      <td style="padding:10px 8px; vertical-align:middle; color:#333;">${l.note || ''}</td>
+      <td style="padding:10px 8px; text-align:right; vertical-align:middle; background:#fdf2f4; color:#c62828; font-weight:600;">${l.type === 'dilam' ? l.amount : ''}</td>
+      <td style="padding:10px 8px; text-align:right; vertical-align:middle; background:#f2fbf6; color:#2e7d32; font-weight:600;">${l.type === 'pelam' ? l.amount : ''}</td>
     </tr>`;
   }).join('');
-  document.getElementById('repTotDilam').innerText = totD + ' ৳';
-  document.getElementById('repTotPelam').innerText = totP + ' ৳';
-  const bal = activePartyObj ? activePartyObj.balance : 0;
-  document.getElementById('repFinalBal').innerText = (bal >= 0 ? 'পাবো (বাকি): ' + bal : 'দেবো (অগ্রিম): ' + Math.abs(bal)) + ' ৳';
+
+  document.getElementById('repTotDilam').innerText = totD;
+  document.getElementById('repTotPelam').innerText = totP;
+
+  const netBal = totD - totP;
+  if (netBal >= 0) {
+    document.getElementById('repBalDilam').innerText = netBal;
+    document.getElementById('repBalPelam').innerText = '';
+  } else {
+    document.getElementById('repBalDilam').innerText = '';
+    document.getElementById('repBalPelam').innerText = Math.abs(netBal);
+  }
+}
+
+function downloadReportPDF() {
+  const el = document.getElementById('printableReport');
+  const fname = (activePartyObj ? activePartyObj.name.replace(/\s+/g, '_') : 'AmarKhata') + '_Statement.pdf';
+  if (typeof html2pdf === 'undefined') {
+    alert("PDF জেনারেটর লোড হচ্ছে, অনুগ্রহ করে ২ সেকেন্ড পর আবার চাপুন।");
+    return;
+  }
+  html2pdf().set({
+    margin: 10,
+    filename: fname,
+    image: { type: 'jpeg', quality: 1 },
+    html2canvas: { scale: 2, backgroundColor: '#ffffff', useCORS: true },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+  }).from(el).save();
 }
 
 function autoDetectOp() {
