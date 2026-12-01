@@ -56,7 +56,7 @@
   .pack-card { background: #f9f9f9; border: 1px solid #eee; border-radius: 10px; padding: 12px; margin-top: 10px; display: flex; justify-content: space-between; align-items: center; }
   .pack-price-pill { background: #b71c1c; color: #fff; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 13px; border: none; cursor: pointer; }
   .pill-outline { border: 1px solid #c62828; color: #c62828; background: #fff; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer; }
- </style>
+</style>
 <script>document.write('<scr'+'ipt src="https://unpkg.com' + '/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></scr'+'ipt>');</script>
 </head>
 <body>
@@ -90,7 +90,7 @@
   <div id="tallyPage" class="page active">
     <div class="banner" onclick="switchPage('qrPage', document.getElementById('navQr'))">
       <div>
-        <div style="font-weight:700; font-size:15px;">বাংলা QR পেমেন্টে মাত্র 0.5% চার্জ!</div>
+        <div style="font-weight:700; font-size:15px;">সব পেমেন্টে Add Money একদম ফ্রি (০% চার্জ)!</div>
         <div style="font-size:12px; opacity:0.9;">ইনস্ট্যান্ট ওয়ালেট ব্যালেন্স যোগ করুন ➔</div>
       </div>
       <div style="font-size:26px;">📲</div>
@@ -107,7 +107,7 @@
       <a href="https://diamondshopbd.com" target="_blank" class="promo-card promo-ds">
         <div>
           <div style="font-weight:700; font-size:14px;">💎 DiamondShopBD.com</div>
-          <div style="font-size:11px; opacity:0.9;">ফ্রি ফায়ার, পাবজি ও ইন-গেইম টপআপ ২৪/৭ ➔</div>
+          <div style="font-size:11px; opacity:0.9;">ফ্রি ফায়ার, পাবজি ও লুডু টপ-আপ ২৪/৭ ➔</div>
         </div>
         <div style="font-size:24px;">🎮</div>
       </a>
@@ -153,7 +153,7 @@
 
   <div id="qrPage" class="page">
     <div class="card" style="text-align:center;">
-      <h3 style="color:#c62828; margin-bottom:6px;">Bangla QR Payment (0.5% Charge)</h3>
+      <h3 style="color:#c62828; margin-bottom:6px;">Bangla QR Payment (০% ফ্রি চার্জ)</h3>
       <p style="font-size:12px; color:#555; margin-bottom:12px;">যেকোনো ব্যাংক অ্যাপ, bKash, Nagad বা Rocket থেকে স্ক্যান করে পেমেন্ট করুন</p>
       <img src="/static/bangla_qr.png" alt="SHYKAT PHARMACY QR" style="width:100%; max-width:270px; border:1px solid #ddd; border-radius:10px; padding:6px;">
       <div style="margin-top:12px; font-size:13px; font-weight:700; color:#1565c0;">Merchant: SHYKAT PHARMACY</div>
@@ -236,15 +236,15 @@
     <div class="card" style="border: 2px solid #f5b041;">
       <h3 style="color:#b7950b;">👑 AmarKhata Gold সাবস্ক্রিপশন</h3>
       <div style="background:#fef9e7; padding:12px; border-radius:8px; margin:10px 0; display:flex; justify-content:space-between; align-items:center;">
-        <div><b>১ মাস Gold প্যাক</b><br><small>আনলিমিটেড কাস্টমার + ৩ ব্যবসা</small></div>
+        <div><b>১ মাস Gold প্যাক</b><br><small>আনলিমিটেড কাস্টমার + ৩ ব্যবসা + <b>২০টি ফ্রি SMS</b></small></div>
         <button class="btn-red" style="width:auto; padding:8px 14px; margin:0;" onclick="buySub('monthly')" id="btnSubMonthly">৫০ ৳</button>
       </div>
       <div style="background:#fef9e7; padding:12px; border-radius:8px; margin:10px 0; display:flex; justify-content:space-between; align-items:center;">
-        <div><b>৬ মাস Gold প্যাক ⭐</b><br><small>আনলিমিটেড কাস্টমার + আনলিমিটেড ব্যবসা</small></div>
+        <div><b>৬ মাস Gold প্যাক ⭐</b><br><small>আনলিমিটেড ব্যবসা + <b>১৫০টি ফ্রি SMS</b></small></div>
         <button class="btn-red" style="width:auto; padding:8px 14px; margin:0; background:#e67e22;" onclick="buySub('halfyearly')" id="btnSubHalf">২৫০ ৳</button>
       </div>
       <div style="background:#fef9e7; padding:12px; border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
-        <div><b>১ বছর Gold প্যাক 🔥</b><br><small>সব আনলিমিটেড + প্রিমিয়াম সাপোর্ট</small></div>
+        <div><b>১ বছর Gold প্যাক 🔥</b><br><small>সব আনলিমিটেড + <b>৩০০টি ফ্রি SMS</b></small></div>
         <button class="btn-green" style="width:auto; padding:8px 14px; margin:0;" onclick="buySub('yearly')" id="btnSubYearly">৪৫০ ৳</button>
       </div>
     </div>
@@ -315,7 +315,6 @@
   </div>
   <button class="inp" onclick="closeModal('tagadaModal')">বন্ধ করুন</button>
 </div></div>
-
 <div id="reportModal" class="modal"><div class="modal-box" style="max-width:440px;">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
     <div style="display:flex; gap:5px;">
@@ -330,6 +329,7 @@
     <button class="btn-red" style="margin-top:0; padding:10px; font-size:13px;" onclick="downloadReportPDF()">📥 ডাউনলোড PDF</button>
     <button class="btn-green" style="margin-top:0; padding:10px; font-size:13px;" onclick="shareTagadaText()">📤 রিপোর্ট শেয়ার</button>
   </div>
+
   <div id="printableReport" style="background:#ffffff; padding:24px 20px; font-family:'Segoe UI', sans-serif; color:#222; width:100%;">
     <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:18px;">
       <div>
@@ -373,18 +373,18 @@
 
     <div style="text-align:right; font-size:10.5px; color:#666; margin-top:20px;">Page no. 1 of 1</div>
   </div>
-
+</div></div>
 <div id="depositModal" class="modal"><div class="modal-box">
   <h3>💳 ওয়ালেটে টাকা যোগ করুন</h3>
   <select id="depMethod" class="inp" onchange="updateDepositInfo()">
-    <option value="bKash Merchant">bKash Merchant (+1.5% Charge)</option>
-    <option value="Nagad Personal">Nagad Personal (+1.3% Charge)</option>
-    <option value="Rocket Personal">Rocket Personal (+1.5% Charge)</option>
-    <option value="Bangla QR">Bangla QR Payment (+0.5% Charge)</option>
+    <option value="bKash Merchant">bKash Merchant</option>
+    <option value="Nagad Personal">Nagad Personal</option>
+    <option value="Rocket Personal">Rocket Personal</option>
+    <option value="Bangla QR">Bangla QR Payment</option>
   </select>
   <div id="depNumberBox" style="background:#f1f8e9; padding:10px; border-radius:8px; margin-top:8px; font-size:13px; font-weight:700; color:#1b5e20;"></div>
-  <input id="depAmt" class="inp" type="number" placeholder="মূল ব্যালেন্স (যেমন: 500)" onkeyup="calcFee()">
-  <div id="depCalcTxt" style="font-size:12px; color:#c62828; font-weight:700; margin-top:6px;"></div>
+  <input id="depAmt" class="inp" type="number" placeholder="টাকার পরিমাণ (যেমন: 500)" onkeyup="calcFee()">
+  <div id="depCalcTxt" style="font-size:12px; color:#2e7d32; font-weight:700; margin-top:6px;"></div>
   <input id="depTrx" class="inp" placeholder="Transaction ID (TrxID) লিখুন">
   <button class="btn-green" onclick="submitDeposit()">সাবমিট করুন</button>
   <button class="inp" onclick="closeModal('depositModal')">বন্ধ করুন</button>
@@ -638,7 +638,7 @@ function shareTagadaText() {
 async function openFullReport() {
   if (!activePartyObj) return;
   document.getElementById('repShopName').innerText = appData.user.name;
-  document.getElementById('repShopPhone').innerText = 'মোবাইল: ' + appData.user.phone;
+  document.getElementById('repShopPhone').innerText = 'মোবাইল নম্বরঃ ' + appData.user.phone;
   document.getElementById('repPartyName').innerText = activePartyObj.name;
   document.getElementById('repPartyPhone').innerText = activePartyObj.phone || 'নম্বর নেই';
   document.getElementById('repDateTxt').innerText = 'রিপোর্ট তৈরি: ' + new Date().toLocaleDateString('bn-BD');
@@ -648,25 +648,6 @@ async function openFullReport() {
   activeReportLogs = d.logs || [];
   renderReportTable(activeReportLogs);
   openModal('reportModal');
-}
- 
-function downloadReportPDF() {
-  const el = document.getElementById('printableReport');
-  const fname = (activePartyObj ? activePartyObj.name : 'AmarKhata') + '_Report.pdf';
-  if (typeof html2pdf === 'undefined') {
-    alert("PDF লোড হচ্ছে, অনুগ্রহ করে ২ সেকেন্ড পর আবার চাপুন।");
-    return;
-  }
-  html2pdf().set({
-    margin: 8,
-    filename: fname,
-    image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { scale: 2, useCORS: true },
-    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-  }).from(el).toPdf().get('pdf').then(function (pdf) {
-    const blobUrl = pdf.output('bloburl');
-    window.open(blobUrl, '_blank');
-  }).save();
 }
 
 function filterReportDays(days) {
@@ -730,7 +711,6 @@ function downloadReportPDF() {
     jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
   }).from(el).save();
 }
-
 function autoDetectOp() {
   const num = document.getElementById('recNum').value;
   if (num.startsWith('018')) document.getElementById('recOp').value = 'Robi';
@@ -769,6 +749,7 @@ function renderPacks() {
     </div>
   `).join('') || '<p style="text-align:center; color:#888; padding:14px; font-size:12px;">এই অপারেটরে এখনো কোনো অফার যোগ করা হয়নি।</p>';
 }
+
 function renderParties() {
   const q = document.getElementById('searchInp').value.toLowerCase();
   const list = appData.parties.filter(p => p.name.toLowerCase().includes(q) || p.phone.includes(q));
@@ -814,7 +795,6 @@ function switchPage(pageId, el) {
 function openModal(id) { document.getElementById(id).style.display = 'flex'; }
 function openAddPartyModal() { openModal('addPartyModal'); }
 function closeModal(id) { document.getElementById(id).style.display = 'none'; }
-
 async function saveParty() {
   const res = await fetch('/api/add_party', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -877,22 +857,18 @@ function openDepositModal(defaultMethod) {
 function updateDepositInfo() {
   const m = document.getElementById('depMethod').value;
   const infoMap = {
-    "bKash Merchant": "bKash Merchant (Payment): 01609471814 (+1.5% Charge)",
-    "Nagad Personal": "Nagad Personal (Send Money): 01871152122 (+1.3% Charge)",
-    "Rocket Personal": "Rocket Personal (Send Money): 01607518848 (+6) (+1.5% Charge)",
-    "Bangla QR": "Bangla QR (SHYKAT PHARMACY) স্ক্যান করে পেমেন্ট করুন (+0.5% Charge)"
+    "bKash Merchant": "bKash Merchant (Payment): 01609471814",
+    "Nagad Personal": "Nagad Personal (Send Money): 01871152122",
+    "Rocket Personal": "Rocket Personal (Send Money): 01607518848 (+6)",
+    "Bangla QR": "Bangla QR (SHYKAT PHARMACY) স্ক্যান করে পেমেন্ট করুন"
   };
   document.getElementById('depNumberBox').innerText = infoMap[m];
   calcFee();
 }
 
 function calcFee() {
-  const m = document.getElementById('depMethod').value;
   const amt = parseFloat(document.getElementById('depAmt').value || 0);
-  const rates = {"bKash Merchant": 0.015, "Nagad Personal": 0.013, "Rocket Personal": 0.015, "Bangla QR": 0.005};
-  const fee = Math.round(amt * rates[m] * 100) / 100;
-  const tot = Math.round((amt + fee) * 100) / 100;
-  document.getElementById('depCalcTxt').innerText = amt > 0 ? `চার্জ: ${fee}৳ | সর্বমোট পাঠাতে হবে: ${tot}৳` : '';
+  document.getElementById('depCalcTxt').innerText = amt > 0 ? `চার্জ: ০৳ (ফ্রি) | সর্বমোট পাঠাতে হবে: ${amt}৳` : '';
 }
 
 async function submitDeposit() {
@@ -941,7 +917,7 @@ async function submitRecharge(packPrice, packTitle) {
 
 async function buySub(tier) {
   if (!verifyPinIfLocked()) return;
-  if (!confirm("আপনার ওয়ালেট ব্যালেন্স থেকে টাকা কেটে সাবস্ক্রিপশন চালু করা হবে। নিশ্চিত?")) return;
+  if (!confirm("আপনার ওয়ালেট ব্যালেন্স থেকে টাকা কেটে সাবস্ক্রিপশন ও ফ্রি SMS চালু করা হবে। নিশ্চিত?")) return;
   const res = await fetch('/api/buy_sub', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ user_id: currentUser, tier: tier })
