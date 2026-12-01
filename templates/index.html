@@ -655,9 +655,12 @@ async function openFullReport() {
 }
 
 function filterReportDays(days) {
+  if (!activeReportLogs || activeReportLogs.length === 0) return;
   if (days === 0) {
+    document.getElementById('repDateTxt').innerText = 'রিপোর্ট: সর্বমোট লেনদেন';
     renderReportTable(activeReportLogs);
   } else {
+    document.getElementById('repDateTxt').innerText = `রিপোর্ট: সর্বশেষ ${days}টি লেনদেন`;
     renderReportTable(activeReportLogs.slice(-days));
   }
 }
@@ -704,8 +707,7 @@ function downloadReportPDF() {
   if (!activePartyObj) return;
   const s = document.getElementById('repStartDate').value;
   const e = document.getElementById('repEndDate').value;
-  const pdfUrl = `${window.location.origin}/api/download_pdf/${activePartyObj.id}?start=${s}&end=${e}`;
-  window.open(pdfUrl, '_blank');
+  window.location.href = `${window.location.origin}/api/download_pdf/${activePartyObj.id}?start=${s}&end=${e}`;
 }
 function autoDetectOp() {
   const num = document.getElementById('recNum').value;
@@ -819,10 +821,50 @@ async function openTxModal(pid) {
   const res = await fetch(`/api/party_history/${pid}`);
   const d = await res.json();
   document.getElementById('partyHistoryBox').innerHTML = d.logs.map(l => `
-    <div style="border-bottom:1px solid #eee; padding:5px 0; display:flex; justify-content:space-between;">
-      <span>${l.note || (l.type==='dilam'?'দিলাম':'পেলাম')} (${l.date})</span>
-      <b style="color:${l.type==='dilam'?'#c62828':'#2e7d32'};">${l.amount} ৳</b>
+    <div style="border-bottom:1px solid #eee; padding:6px 0; display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <span>${l.note || (l.type==='dilam'?'দিলাম':'পেলাম')}</span><br>
+        <small style="color:#888;">${l.date}</small>
+      </div>
+      <div style="text-align:right;">
+        <b style="color:${l.type==='dilam'?'#c62828':'#2e7d32'};">${l.amount} ৳</b><br>
+        <span style="color:#1565c0; cursor:pointer; font-size:11px; margin-right:6px;" onclick="editTxItem(${l.id}, ${l.amount}, '${(l.note||'').replace(/'/g, '')}')">✏️ Edit</span>
+        <span style="color:#c62828; cursor:pointer; font-size:11px;" onclick="deleteTxItem(${l.id})">🗑️ Del</span>
+      </div>
     </div>`).join('');
+}
+
+async function editTxItem(txId, oldAmt, oldNote) {
+  if (!verifyPinIfLocked()) return;
+  const newAmt = prompt("নতুন টাকার পরিমাণ লিখুন:", oldAmt);
+  if (newAmt === null) return;
+  const newNote = prompt("নতুন বিবরণ লিখুন:", oldNote);
+  if (newNote === null) return;
+  const res = await fetch('/api/edit_tx', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ user_id: currentUser, tx_id: txId, action: 'edit', amount: newAmt, note: newNote })
+  });
+  const d = await res.json();
+  alert(d.msg);
+  if (d.ok) {
+    await loadDashboard();
+    openTxModal(activePartyObj.id);
+  }
+}
+
+async function deleteTxItem(txId) {
+  if (!verifyPinIfLocked()) return;
+  if (!confirm("আপনি কি নিশ্চিত এই লেনদেনটি ডিলিট করতে চান?")) return;
+  const res = await fetch('/api/edit_tx', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ user_id: currentUser, tx_id: txId, action: 'delete' })
+  });
+  const d = await res.json();
+  alert(d.msg);
+  if (d.ok) {
+    await loadDashboard();
+    openTxModal(activePartyObj.id);
+  }
 }
 
 async function savePartyTx(txType) {
