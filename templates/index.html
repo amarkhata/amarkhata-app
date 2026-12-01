@@ -828,21 +828,23 @@ async function openTxModal(pid) {
       </div>
       <div style="text-align:right;">
         <b style="color:${l.type==='dilam'?'#c62828':'#2e7d32'};">${l.amount} ৳</b><br>
-        <span style="color:#1565c0; cursor:pointer; font-size:11px; margin-right:6px;" onclick="editTxItem(${l.id}, ${l.amount}, '${(l.note||'').replace(/'/g, '')}')">✏️ Edit</span>
+        <span style="color:#1565c0; cursor:pointer; font-size:11px; margin-right:6px;" onclick="editTxItem(${l.id}, ${l.amount}, '${(l.note||'').replace(/'/g, '')}', '${l.date}')">✏️ Edit</span>
         <span style="color:#c62828; cursor:pointer; font-size:11px;" onclick="deleteTxItem(${l.id})">🗑️ Del</span>
       </div>
     </div>`).join('');
 }
 
-async function editTxItem(txId, oldAmt, oldNote) {
+async function editTxItem(txId, oldAmt, oldNote, oldDate) {
   if (!verifyPinIfLocked()) return;
   const newAmt = prompt("নতুন টাকার পরিমাণ লিখুন:", oldAmt);
   if (newAmt === null) return;
   const newNote = prompt("নতুন বিবরণ লিখুন:", oldNote);
   if (newNote === null) return;
+  const newDate = prompt("তারিখ পরিবর্তন করুন (যেমন: 02 Dec, 10:30 AM):", oldDate);
+  if (newDate === null) return;
   const res = await fetch('/api/edit_tx', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ user_id: currentUser, tx_id: txId, action: 'edit', amount: newAmt, note: newNote })
+    body: JSON.stringify({ user_id: currentUser, tx_id: txId, action: 'edit', amount: newAmt, note: newNote, date: newDate })
   });
   const d = await res.json();
   alert(d.msg);
