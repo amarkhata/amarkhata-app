@@ -22,7 +22,7 @@ c.execute('''CREATE TABLE IF NOT EXISTS users (
     plan TEXT DEFAULT 'Free',
     plan_expiry INTEGER DEFAULT 0,
     pin_lock INTEGER DEFAULT 0,
-    sms_bal INTEGER DEFAULT 5,
+    sms_bal INTEGER DEFAULT 0,
     created_at TEXT
 )''')
 
@@ -64,7 +64,6 @@ c.execute('''CREATE TABLE IF NOT EXISTS cashbox (
     note TEXT,
     created_at TEXT
 )''')
-
 c.execute('''CREATE TABLE IF NOT EXISTS recharge_packs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     operator TEXT,
@@ -100,9 +99,10 @@ c.execute('''CREATE TABLE IF NOT EXISTS deposits (
 
 c.execute('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, val TEXT)')
 conn.commit()
+
 for col_sql in [
     "ALTER TABLE users ADD COLUMN pin_lock INTEGER DEFAULT 0",
-    "ALTER TABLE users ADD COLUMN sms_bal INTEGER DEFAULT 5",
+    "ALTER TABLE users ADD COLUMN sms_bal INTEGER DEFAULT 0",
     "ALTER TABLE recharges ADD COLUMN pack_title TEXT DEFAULT 'Direct Recharge'",
     "ALTER TABLE recharges ADD COLUMN order_date TEXT DEFAULT ''"
 ]:
@@ -139,7 +139,6 @@ if c.fetchone()[0] == 0:
     ]
     c.executemany("INSERT INTO recharge_packs (operator, category, title, validity, price) VALUES (?, ?, ?, ?, ?)", DEFAULT_PACKS)
     conn.commit()
-
 def get_setting(k, d):
     c.execute("SELECT val FROM settings WHERE key = ?", (k,))
     r = c.fetchone()
@@ -183,6 +182,7 @@ def auto_backup_loop():
                         bot.send_document(ADMIN_ID, f, caption="🔄 **Daily Auto AmarKhata Backup (24h)**", parse_mode="Markdown")
             except Exception:
                 pass
+
 def gen_uid():
     while True:
         uid = "AK" + "".join(random.choices(string.digits, k=6))
@@ -206,7 +206,6 @@ def check_plan_active(uid):
         conn.commit()
         return "Free", 0
     return plan, exp
-
 @app.route('/')
 def index():
     return render_template('index.html')
@@ -230,7 +229,7 @@ def api_auth():
             return jsonify({"ok": False, "msg": "এই নম্বরে আগেই অ্যাকাউন্ট খোলা আছে! লগইন করুন।"})
         uid = gen_uid()
         now_s = time.strftime("%Y-%m-%d %H:%M")
-        c.execute("INSERT INTO users (user_id, name, phone, pin, balance, plan, plan_expiry, pin_lock, sms_bal, created_at) VALUES (?, ?, ?, ?, 0, 'Free', 0, 0, 5, ?)", (uid, name, phone, pin, now_s))
+        c.execute("INSERT INTO users (user_id, name, phone, pin, balance, plan, plan_expiry, pin_lock, sms_bal, created_at) VALUES (?, ?, ?, ?, 0, 'Free', 0, 0, 0, ?)", (uid, name, phone, pin, now_s))
         c.execute("INSERT INTO businesses (user_id, biz_name, is_primary) VALUES (?, ?, 1)", (uid, name))
         conn.commit()
         try:
@@ -301,7 +300,7 @@ def api_security():
 
 @app.route('/api/dashboard/<uid>')
 def api_dashboard(uid):
-    c.execute("SELECT user_id, name, phone, balance, pin_lock, pin, COALESCE(sms_bal, 5) FROM users WHERE user_id = ?", (uid,))
+    c.execute("SELECT user_id, name, phone, balance, pin_lock, pin, COALESCE(sms_bal, 0) FROM users WHERE user_id = ?", (uid,))
     u = c.fetchone()
     if not u:
         return jsonify({"ok": False})
@@ -347,7 +346,6 @@ def api_dashboard(uid):
         "sms_prices": get_sms_prices(),
         "apk_url": get_setting("apk_url", DEFAULT_APP_URL)
     })
-
 @app.route('/api/buy_sms', methods=['POST'])
 def api_buy_sms():
     d = request.json
@@ -489,10 +487,8 @@ def api_deposit():
     if c.fetchone():
         return jsonify({"ok": False, "msg": "এই TrxID ইতিপূর্বে ব্যবহার করা হয়েছে!"})
 
-    rates = {"bKash Merchant": 0.015, "Nagad Personal": 0.013, "Rocket Personal": 0.015, "Bangla QR": 0.005}
-    rate = rates.get(method, 0.015)
-    fee = round(base_amt * rate, 2)
-    total_paid = round(base_amt + fee, 2)
+    fee = 0.0
+    total_paid = round(base_amt, 2)
     now_s = time.strftime("%d %b %I:%M %p")
 
     c.execute("INSERT INTO deposits (user_id, method, base_amount, fee, total_paid, trx_id, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'Pending', ?)", (uid, method, base_amt, fee, total_paid, trx_id, now_s))
@@ -505,11 +501,10 @@ def api_deposit():
         InlineKeyboardButton("❌ Reject", callback_data=f"dep_rej_{dep_id}")
     )
     msg = (
-        f"💰 **নতুন Add Money রিকোয়েস্ট (AmarKhata)!**\n"
+        f"💰 **নতুন Add Money রিকোয়েস্ট (০% ফ্রি চার্জ)!**\n"
         f"• User ID: `{uid}`\n"
         f"• মাধ্যম: **{method}**\n"
-        f"• মূল ব্যালেন্স: **{base_amt} TK**\n"
-        f"• চার্জ: **{fee} TK** | মোট পাঠানো: **{total_paid} TK**\n"
+        f"• মূল ব্যালেন্স: **{base_amt} TK** (চার্জ: ০ TK)\n"
         f"• TrxID: `{trx_id}`\n\n"
         f"ম্যানুয়ালি দিতে: `/addbalance {uid} {base_amt}`"
     )
@@ -569,14 +564,14 @@ def api_buy_sub():
     tier = d.get("tier")
     prices = get_sub_prices()
     plans = {
-        "monthly": ("Monthly Gold", prices["monthly"], 30 * 86400),
-        "halfyearly": ("6 Months Gold", prices["halfyearly"], 180 * 86400),
-        "yearly": ("Yearly Gold", prices["yearly"], 365 * 86400)
+        "monthly": ("Monthly Gold", prices["monthly"], 30 * 86400, 20),
+        "halfyearly": ("6 Months Gold", prices["halfyearly"], 180 * 86400, 150),
+        "yearly": ("Yearly Gold", prices["yearly"], 365 * 86400, 300)
     }
     if tier not in plans:
         return jsonify({"ok": False, "msg": "ভুল প্যাকেজ!"})
 
-    pname, price, duration = plans[tier]
+    pname, price, duration, free_sms = plans[tier]
     bal = get_user_bal(uid)
     if bal < price:
         return jsonify({"ok": False, "msg": f"পর্যাপ্ত ব্যালেন্স নেই! এই প্যাকেজের জন্য {price}৳ প্রয়োজন।"})
@@ -585,13 +580,13 @@ def api_buy_sub():
     base_time = cur_exp if cur_exp > int(time.time()) else int(time.time())
     new_exp = base_time + duration
 
-    c.execute("UPDATE users SET balance = balance - ?, plan = ?, plan_expiry = ? WHERE user_id = ?", (price, pname, new_exp, uid))
+    c.execute("UPDATE users SET balance = balance - ?, plan = ?, plan_expiry = ?, sms_bal = COALESCE(sms_bal, 0) + ? WHERE user_id = ?", (price, pname, new_exp, free_sms, uid))
     conn.commit()
     try:
-        bot.send_message(ADMIN_ID, f"👑 **সাবস্ক্রিপশন বিক্রি হয়েছে!**\n• User ID: `{uid}`\n• প্যাকেজ: **{pname}** ({price} TK)", parse_mode="Markdown")
+        bot.send_message(ADMIN_ID, f"👑 **সাবস্ক্রিপশন বিক্রি হয়েছে!**\n• User ID: `{uid}`\n• প্যাকেজ: **{pname}** ({price} TK) + **{free_sms} Free SMS**", parse_mode="Markdown")
     except Exception:
         pass
-    return jsonify({"ok": True, "msg": f"অভিনন্দন! আপনার {pname} সাবস্ক্রিপশন চালু হয়েছে।"})
+    return jsonify({"ok": True, "msg": f"অভিনন্দন! আপনার {pname} চালু হয়েছে এবং সাথে {free_sms}টি টালি-মেসেজ ফ্রি পেয়েছেন।"})
 @bot.message_handler(commands=['start', 'admin'])
 def tg_admin_panel(m):
     app_url = get_setting("app_url", DEFAULT_APP_URL)
@@ -611,7 +606,7 @@ def tg_admin_panel(m):
     msg = (
         "👑 **AmarKhata অ্যাডমিন কন্ট্রোল প্যানেল**\n"
         f"• ব্যাকআপ: **{bk_stat}** (১০মি. সাইলেন্ট + ২৪ঘ. ফাইল)\n"
-        f"• সাবস্ক্রিপশন: ১মাস **{sp['monthly']}৳** | ৬মাস **{sp['halfyearly']}৳** | ১বছর **{sp['yearly']}৳**\n"
+        f"• সাবস্ক্রিপশন: ১মাস **{sp['monthly']}৳** (+২০ SMS) | ৬মাস **{sp['halfyearly']}৳** (+১৫০ SMS) | ১বছর **{sp['yearly']}৳** (+৩০০ SMS)\n"
         f"• টালি-মেসেজ: ২৫টি **{sm['25']}৳** | ১০০টি **{sm['100']}৳** | ২০০টি **{sm['200']}৳** | ৩৫০টি **{sm['350']}৳** | ৬৫০টি **{sm['650']}৳**\n\n"
         "💳 **ওয়ালেট ও ইউজার:**\n"
         "• ব্যালেন্স চেক: `/balance AK123456`\n"
@@ -768,7 +763,6 @@ def tg_sales(m):
     c.execute("SELECT COUNT(*), COALESCE(SUM(amount), 0) FROM recharges WHERE status = 'Success'")
     a_cnt, a_amt = c.fetchone()
     bot.reply_to(m, f"📊 **সফল রিচার্জ রিপোর্ট ({today_s}):**\n\n📅 আজকের সফল রিচার্জ: **{t_cnt} টি** (**{t_amt} TK**)\n📈 সর্বমোট সফল রিচার্জ: **{a_cnt} টি** (**{a_amt} TK**)", parse_mode="Markdown")
-
 @bot.message_handler(commands=['autobackup_on'])
 def tg_bk_on(m):
     if m.from_user.id == ADMIN_ID:
@@ -855,27 +849,27 @@ def tg_cb(call):
     data = call.data
 
     if data.startswith("sms_ok_"):
-        uid = data.split("_")[2]
+        uid = data.split("_")
         bot.edit_message_text(f"✅ **SMS Sent!** `{uid}` এর টালি-মেসেজ পাঠানো সম্পন্ন হয়েছে।", ADMIN_ID, call.message.message_id, parse_mode="Markdown")
 
     elif data.startswith("sms_no_"):
-        uid = data.split("_")[2]
+        uid = data.split("_")
         c.execute("UPDATE users SET sms_bal = COALESCE(sms_bal, 0) + 1 WHERE user_id = ?", (uid,))
         conn.commit()
         bot.edit_message_text(f"❌ **Cancelled!** `{uid}` কে ১টি টালি-মেসেজ ফেরত দেওয়া হয়েছে।", ADMIN_ID, call.message.message_id, parse_mode="Markdown")
 
     elif data.startswith("pin_ok_"):
         parts = data.split("_")
-        uid, new_pin = parts[2], parts[3]
+        uid, new_pin = parts, parts
         c.execute("UPDATE users SET pin = ? WHERE user_id = ?", (new_pin, uid))
         conn.commit()
         bot.edit_message_text(f"✅ **PIN Updated!** `{uid}` এর নতুন PIN `{new_pin}` সেট করা হয়েছে।", ADMIN_ID, call.message.message_id, parse_mode="Markdown")
 
     elif data.startswith("dep_app_"):
-        dep_id = int(data.split("_")[2])
+        dep_id = int(data.split("_"))
         c.execute("SELECT user_id, base_amount, status FROM deposits WHERE id = ?", (dep_id,))
         row = c.fetchone()
-        if not row or row[2] != "Pending":
+        if not row or row != "Pending":
             bot.edit_message_text("⚠️ এই রিকোয়েস্টটি আগেই প্রসেস করা হয়েছে।", ADMIN_ID, call.message.message_id)
             return
         uid, amt, _ = row
@@ -885,16 +879,16 @@ def tg_cb(call):
         bot.edit_message_text(f"✅ **Approved!** `{uid}` এর ওয়ালেটে **{amt} TK** যোগ করা হয়েছে।", ADMIN_ID, call.message.message_id, parse_mode="Markdown")
 
     elif data.startswith("dep_rej_"):
-        dep_id = int(data.split("_")[2])
+        dep_id = int(data.split("_"))
         c.execute("UPDATE deposits SET status = 'Rejected' WHERE id = ? AND status = 'Pending'", (dep_id,))
         conn.commit()
         bot.edit_message_text("❌ ডিপোজিট রিকোয়েস্ট বাতিল করা হয়েছে।", ADMIN_ID, call.message.message_id)
 
     elif data.startswith("rec_ok_"):
-        rec_id = int(data.split("_")[2])
+        rec_id = int(data.split("_"))
         c.execute("SELECT user_id, operator, number, amount, status FROM recharges WHERE id = ?", (rec_id,))
         row = c.fetchone()
-        if not row or row[4] != "Processing":
+        if not row or row != "Processing":
             bot.edit_message_text("⚠️ এই রিচার্জ অর্ডারটি আগেই আপডেট করা হয়েছে।", ADMIN_ID, call.message.message_id)
             return
         uid, op, num, amt, _ = row
@@ -903,10 +897,10 @@ def tg_cb(call):
         bot.edit_message_text(f"✅ **Recharge Success (#{rec_id})!**\n`{op}` - `{num}` ({amt} TK) কাস্টমারের অ্যাপে Success দেখানো হচ্ছে।", ADMIN_ID, call.message.message_id, parse_mode="Markdown")
 
     elif data.startswith("rec_no_"):
-        rec_id = int(data.split("_")[2])
+        rec_id = int(data.split("_"))
         c.execute("SELECT user_id, amount, status FROM recharges WHERE id = ?", (rec_id,))
         row = c.fetchone()
-        if not row or row[2] != "Processing":
+        if not row or row != "Processing":
             bot.edit_message_text("⚠️ এই রিচার্জ অর্ডারটি আগেই আপডেট করা হয়েছে।", ADMIN_ID, call.message.message_id)
             return
         uid, amt, _ = row
