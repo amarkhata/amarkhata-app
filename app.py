@@ -554,10 +554,42 @@ def api_party_tx():
 
 @app.route('/api/party_history/<int:pid>')
 def api_party_history(pid):
-    c.execute("SELECT tx_type, amount, note, created_at FROM transactions WHERE party_id = ? ORDER BY id DESC LIMIT 30", (pid,))
-    logs = [{"type": r[0], "amount": r[1], "note": r[2], "date": r[3]} for r in c.fetchall()]
+    c.execute("SELECT id, tx_type, amount, note, created_at FROM transactions WHERE party_id = ? ORDER BY id DESC LIMIT 50", (pid,))
+    logs = [{"id": r[0], "type": r[1], "amount": r[2], "note": r[3], "date": r[4]} for r in c.fetchall()]
     return jsonify({"ok": True, "logs": logs})
 
+@app.route('/api/edit_tx', methods=['POST'])
+def api_edit_tx():
+    d = request.json
+    uid = d.get("user_id")
+    tx_id = d.get("tx_id")
+    action = d.get("action")
+
+    c.execute("SELECT party_id, tx_type, amount FROM transactions WHERE id = ? AND user_id = ?", (tx_id, uid))
+    row = c.fetchone()
+    if not row:
+        return jsonify({"ok": False, "msg": "লেনদেন খুঁজে পাওয়া যায়নি!"})
+    pid, old_type, old_amt = row[0], row[1], row[2]
+    old_delta = old_amt if old_type == "dilam" else -old_amt
+
+    if action == "delete":
+        c.execute("UPDATE parties SET balance = balance - ? WHERE id = ?", (old_delta, pid))
+        c.execute("DELETE FROM transactions WHERE id = ?", (tx_id,))
+        conn.commit()
+        return jsonify({"ok": True, "msg": "লেনদেনটি ডিলিট ও ব্যালেন্স সমন্বয় করা হয়েছে!"})
+    elif action == "edit":
+        new_amt = float(d.get("amount", 0))
+        new_note = d.get("note", "").strip()
+        if new_amt <= 0:
+            return jsonify({"ok": False, "msg": "সঠিক টাকার পরিমাণ দিন!"})
+        new_delta = new_amt if old_type == "dilam" else -new_amt
+        diff = new_delta - old_delta
+        c.execute("UPDATE parties SET balance = balance + ? WHERE id = ?", (diff, pid))
+        c.execute("UPDATE transactions SET amount = ?, note = ? WHERE id = ?", (new_amt, new_note, tx_id))
+        conn.commit()
+        return jsonify({"ok": True, "msg": "লেনদেন সফলভাবে এডিট হয়েছে!"})
+    return jsonify({"ok": False, "msg": "Invalid action"})
+    
 @app.route('/api/cash_tx', methods=['POST'])
 def api_cash_tx():
     d = request.json
