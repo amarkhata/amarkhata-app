@@ -324,7 +324,11 @@
     </div>
     <button onclick="closeModal('reportModal')" style="border:none; background:#eee; padding:5px 10px; border-radius:8px; font-weight:700;">✕</button>
   </div>
-
+  <div style="display:flex; gap:6px; margin-bottom:8px; align-items:center;">
+    <input type="date" id="repStartDate" class="inp" style="margin-top:0; padding:7px; font-size:12px;">
+    <span style="font-size:12px; font-weight:700;">থেকে</span>
+    <input type="date" id="repEndDate" class="inp" style="margin-top:0; padding:7px; font-size:12px;">
+  </div>
   <div style="display:flex; gap:8px; margin-bottom:10px;">
     <button class="btn-red" style="margin-top:0; padding:10px; font-size:13px;" onclick="downloadReportPDF()">📥 ডাউনলোড PDF</button>
     <button class="btn-green" style="margin-top:0; padding:10px; font-size:13px;" onclick="shareTagadaText()">📤 রিপোর্ট শেয়ার</button>
@@ -698,7 +702,9 @@ function renderReportTable(logs) {
 
 function downloadReportPDF() {
   if (!activePartyObj) return;
-  const pdfUrl = window.location.origin + '/api/download_pdf/' + activePartyObj.id;
+  const s = document.getElementById('repStartDate').value;
+  const e = document.getElementById('repEndDate').value;
+  const pdfUrl = `${window.location.origin}/api/download_pdf/${activePartyObj.id}?start=${s}&end=${e}`;
   window.open(pdfUrl, '_blank');
 }
 function autoDetectOp() {
