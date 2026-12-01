@@ -409,6 +409,67 @@ def api_party_report(pid):
     c.execute("SELECT tx_type, amount, note, created_at FROM transactions WHERE party_id = ? ORDER BY id ASC", (pid,))
     logs = [{"type": r[0], "amount": r[1], "note": r[2], "date": r[3]} for r in c.fetchall()]
     return jsonify({"ok": True, "logs": logs})
+    @app.route('/api/download_pdf/<int:pid>')
+def api_download_pdf(pid):
+    c.execute("SELECT user_id, name, phone, balance FROM parties WHERE id = ?", (pid,))
+    p = c.fetchone()
+    if not p:
+        return "Not Found", 404
+    uid, pname, pphone, bal = p[0], p[1], p[2], p[3]
+
+    c.execute("SELECT name, phone FROM users WHERE user_id = ?", (uid,))
+    u = c.fetchone()
+    shop_name = u[0] if u else "AmarKhata"
+    shop_phone = u[1] if u else ""
+
+    c.execute("SELECT tx_type, amount, note, created_at FROM transactions WHERE party_id = ? ORDER BY id ASC", (pid,))
+    logs = c.fetchall()
+
+    rows_html = ""
+    tot_d, tot_p, run_bal = 0, 0, 0
+    for ttype, amt, note, dt in logs:
+        if ttype == "dilam":
+            tot_d += amt
+            run_bal += amt
+        else:
+            tot_p += amt
+            run_bal -= amt
+        b_txt = f"Pabo {run_bal}" if run_bal >= 0 else f"Debo {abs(run_bal)}"
+        rows_html += f"""
+        <tr>
+            <td>{dt}<br><small><b>[{b_txt}]</b></small></td>
+            <td>{note or '-'}</td>
+            <td style='text-align:right; color:#c62828;'>{amt if ttype=='dilam' else ''}</td>
+            <td style='text-align:right; color:#2e7d32;'>{amt if ttype=='pelam' else ''}</td>
+        </tr>"""
+
+    html_doc = f"""<!DOCTYPE html>
+    <html><head><meta charset="utf-8"><title>{pname} - AmarKhata PDF</title>
+    <style>
+        body {{ font-family: sans-serif; padding: 20px; color: #222; }}
+        .top {{ display:flex; justify-content:space-between; border-bottom:2px solid #c62828; padding-bottom:10px; }}
+        table {{ width:100%; border-collapse:collapse; margin-top:15px; font-size:13px; }}
+        th, td {{ border:1px solid #ddd; padding:8px; }}
+        th {{ background:#f5f5f5; }}
+        @media print {{ .no-print {{ display:none; }} }}
+    </style></head>
+    <body onload="window.print()">
+        <div class="no-print" style="background:#ffebee; padding:10px; text-align:center; margin-bottom:15px; border-radius:8px;">
+            <button onclick="window.print()" style="background:#c62828; color:#fff; border:none; padding:10px 20px; border-radius:6px; font-weight:bold; cursor:pointer;">📥 Save as PDF / Print</button>
+        </div>
+        <div class="top">
+            <div><h2 style="margin:0; color:#b71c1c;">{shop_name}</h2><div>Mobile: {shop_phone}</div></div>
+            <div style="color:#c62828; font-weight:bold; font-size:18px;">📕 AmarKhata</div>
+        </div>
+        <p><b>Customer:</b> {pname} ({pphone or 'No Phone'})<br><small>Generated: {time.strftime('%d %b %Y, %I:%M %p')}</small></p>
+        <table>
+            <tr><th>Date & Balance</th><th>Note</th><th style="text-align:right;">Dilam</th><th style="text-align:right;">Pelam</th></tr>
+            {rows_html}
+            <tr style="font-weight:bold; background:#fafafa;"><td colspan="2" style="text-align:right;">Total</td><td style="text-align:right; color:#c62828;">{tot_d}</td><td style="text-align:right; color:#2e7d32;">{tot_p}</td></tr>
+            <tr style="font-weight:bold; background:#ffebee;"><td colspan="2" style="text-align:right;">Net Balance</td><td colspan="2" style="text-align:right; color:#c62828;">{'Pabo ' + str(bal) if bal >= 0 else 'Debo ' + str(abs(bal))} TK</td></tr>
+        </table>
+    </body></html>"""
+    return html_doc
 @app.route('/api/add_business', methods=['POST'])
 def api_add_business():
     d = request.json
