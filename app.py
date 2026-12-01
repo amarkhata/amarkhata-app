@@ -690,8 +690,8 @@ def tg_admin_panel(m):
     apk_url = get_setting("apk_url", DEFAULT_APP_URL)
 
     mk = InlineKeyboardMarkup()
-    mk.add(InlineKeyboardButton("📕 Open AmarKhata App", web_app=WebAppInfo(url=app_url)))
-    mk.add(InlineKeyboardButton("🌐 Open in Browser / Download App", url=apk_url))
+    mk.add(InlineKeyboardButton("🌐 Open AmarKhata Web", web_app=WebAppInfo(url=app_url)))
+    mk.add(InlineKeyboardButton("📕 Download AmarKhata App", url=apk_url))
 
     if m.from_user.id != ADMIN_ID:
         bot.reply_to(m, "🌟 **স্বাগতম AmarKhata অ্যাপে!**\nনিচের বাটনে ক্লিক করে অ্যাপটি ওপেন করুন:", parse_mode="Markdown", reply_markup=mk)
