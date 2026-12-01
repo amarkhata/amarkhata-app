@@ -409,8 +409,11 @@ def api_party_report(pid):
     c.execute("SELECT tx_type, amount, note, created_at FROM transactions WHERE party_id = ? ORDER BY id ASC", (pid,))
     logs = [{"type": r[0], "amount": r[1], "note": r[2], "date": r[3]} for r in c.fetchall()]
     return jsonify({"ok": True, "logs": logs})
-    @app.route('/api/download_pdf/<int:pid>')
+@app.route('/api/download_pdf/<int:pid>')
 def api_download_pdf(pid):
+    start_d = request.args.get("start", "").strip()
+    end_d = request.args.get("end", "").strip()
+
     c.execute("SELECT user_id, name, phone, balance FROM parties WHERE id = ?", (pid,))
     p = c.fetchone()
     if not p:
@@ -425,6 +428,8 @@ def api_download_pdf(pid):
     c.execute("SELECT tx_type, amount, note, created_at FROM transactions WHERE party_id = ? ORDER BY id ASC", (pid,))
     logs = c.fetchall()
 
+    range_txt = f"রিপোর্ট: {start_d} থেকে {end_d} পর্যন্ত" if (start_d and end_d) else "সর্বমোট লেনদেন রিপোর্ট"
+
     rows_html = ""
     tot_d, tot_p, run_bal = 0, 0, 0
     for ttype, amt, note, dt in logs:
@@ -434,40 +439,71 @@ def api_download_pdf(pid):
         else:
             tot_p += amt
             run_bal -= amt
-        b_txt = f"Pabo {run_bal}" if run_bal >= 0 else f"Debo {abs(run_bal)}"
+        b_txt = f"পাবো {run_bal}" if run_bal >= 0 else f"দেবো {abs(run_bal)}"
+        b_col = "#c62828" if run_bal >= 0 else "#2e7d32"
+        b_bg = "#ffebee" if run_bal >= 0 else "#e8f5e9"
         rows_html += f"""
-        <tr>
-            <td>{dt}<br><small><b>[{b_txt}]</b></small></td>
-            <td>{note or '-'}</td>
-            <td style='text-align:right; color:#c62828;'>{amt if ttype=='dilam' else ''}</td>
-            <td style='text-align:right; color:#2e7d32;'>{amt if ttype=='pelam' else ''}</td>
+        <tr style="border-bottom:1px solid #f0f0f0;">
+            <td style="padding:10px 8px;">
+                <div>{dt}</div>
+                <span style="display:inline-block; margin-top:4px; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:bold; background:{b_bg}; color:{b_col};">{b_txt}</span>
+            </td>
+            <td style="padding:10px 8px;">{note or ''}</td>
+            <td style="padding:10px 8px; text-align:right; background:#fdf2f4; color:#c62828; font-weight:bold;">{amt if ttype=='dilam' else ''}</td>
+            <td style="padding:10px 8px; text-align:right; background:#f2fbf6; color:#2e7d32; font-weight:bold;">{amt if ttype=='pelam' else ''}</td>
         </tr>"""
+
+    net_bal = tot_d - tot_p
+    bal_d_txt = str(net_bal) if net_bal >= 0 else ""
+    bal_p_txt = str(abs(net_bal)) if net_bal < 0 else ""
 
     html_doc = f"""<!DOCTYPE html>
     <html><head><meta charset="utf-8"><title>{pname} - AmarKhata PDF</title>
     <style>
-        body {{ font-family: sans-serif; padding: 20px; color: #222; }}
-        .top {{ display:flex; justify-content:space-between; border-bottom:2px solid #c62828; padding-bottom:10px; }}
-        table {{ width:100%; border-collapse:collapse; margin-top:15px; font-size:13px; }}
-        th, td {{ border:1px solid #ddd; padding:8px; }}
-        th {{ background:#f5f5f5; }}
+        body {{ font-family: 'Segoe UI', sans-serif; padding: 24px; color: #222; max-width: 780px; margin: auto; }}
+        table {{ width:100%; border-collapse:collapse; margin-top:16px; font-size:13px; }}
+        th {{ background:#f3f4f6; padding:10px 8px; text-align:left; border-top:1px solid #ddd; border-bottom:1px solid #ddd; }}
         @media print {{ .no-print {{ display:none; }} }}
     </style></head>
     <body onload="window.print()">
-        <div class="no-print" style="background:#ffebee; padding:10px; text-align:center; margin-bottom:15px; border-radius:8px;">
-            <button onclick="window.print()" style="background:#c62828; color:#fff; border:none; padding:10px 20px; border-radius:6px; font-weight:bold; cursor:pointer;">📥 Save as PDF / Print</button>
+        <div class="no-print" style="background:#ffebee; padding:12px; text-align:center; margin-bottom:16px; border-radius:8px;">
+            <button onclick="window.print()" style="background:#c62828; color:#fff; border:none; padding:10px 22px; border-radius:6px; font-weight:bold; font-size:14px; cursor:pointer;">📥 Save as PDF / Print</button>
         </div>
-        <div class="top">
-            <div><h2 style="margin:0; color:#b71c1c;">{shop_name}</h2><div>Mobile: {shop_phone}</div></div>
-            <div style="color:#c62828; font-weight:bold; font-size:18px;">📕 AmarKhata</div>
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:18px;">
+            <div>
+                <div style="font-size:20px; font-weight:700; color:#b71c1c;">{shop_name}</div>
+                <div style="font-size:12px; color:#333; margin-top:2px;">মোবাইল নম্বরঃ {shop_phone}</div>
+            </div>
+            <div style="color:#c62828; font-size:18px; font-weight:800;">📕 AmarKhata</div>
         </div>
-        <p><b>Customer:</b> {pname} ({pphone or 'No Phone'})<br><small>Generated: {time.strftime('%d %b %Y, %I:%M %p')}</small></p>
+        <div style="margin-bottom:14px;">
+            <div style="font-size:16px; font-weight:700;">{pname}</div>
+            <div style="font-size:12px; color:#333;">(Ph: {pphone or 'No Phone'})</div>
+            <div style="font-size:11.5px; color:#555; margin-top:4px;">রিপোর্ট তৈরি: {time.strftime('%d %b, %Y %I:%M %p')}</div>
+            <div style="font-size:12px; font-weight:700; color:#111; margin-top:2px;">{range_txt}</div>
+        </div>
         <table>
-            <tr><th>Date & Balance</th><th>Note</th><th style="text-align:right;">Dilam</th><th style="text-align:right;">Pelam</th></tr>
+            <tr>
+                <th style="width:28%;">তারিখ</th>
+                <th style="width:34%;">বিবরণ</th>
+                <th style="width:19%; text-align:right;">দিলাম</th>
+                <th style="width:19%; text-align:right;">পেলাম</th>
+            </tr>
             {rows_html}
-            <tr style="font-weight:bold; background:#fafafa;"><td colspan="2" style="text-align:right;">Total</td><td style="text-align:right; color:#c62828;">{tot_d}</td><td style="text-align:right; color:#2e7d32;">{tot_p}</td></tr>
-            <tr style="font-weight:bold; background:#ffebee;"><td colspan="2" style="text-align:right;">Net Balance</td><td colspan="2" style="text-align:right; color:#c62828;">{'Pabo ' + str(bal) if bal >= 0 else 'Debo ' + str(abs(bal))} TK</td></tr>
+            <tr style="border-top:1px solid #ddd; border-bottom:1px solid #ddd; font-weight:700; font-size:14px;">
+                <td style="padding:11px 8px;"></td>
+                <td style="padding:11px 8px; text-align:right;">সর্বমোট</td>
+                <td style="padding:11px 8px; text-align:right; background:#fdf2f4; color:#c62828;">{tot_d}</td>
+                <td style="padding:11px 8px; text-align:right; background:#f2fbf6; color:#2e7d32;">{tot_p}</td>
+            </tr>
+            <tr style="border-bottom:1px solid #ddd; font-weight:800; font-size:14px;">
+                <td style="padding:11px 8px;"></td>
+                <td style="padding:11px 8px; text-align:right;">ব্যালেন্স</td>
+                <td style="padding:11px 8px; text-align:right; background:#fdf2f4; color:#c62828;">{bal_d_txt}</td>
+                <td style="padding:11px 8px; text-align:right; background:#f2fbf6; color:#2e7d32;">{bal_p_txt}</td>
+            </tr>
         </table>
+        <div style="text-align:right; font-size:11px; color:#666; margin-top:20px;">Page no. 1 of 1</div>
     </body></html>"""
     return html_doc
 @app.route('/api/add_business', methods=['POST'])
