@@ -1,7 +1,10 @@
-import os, threading, sqlite3, math, time, random, string, io
+import os, threading, sqlite3, math, time, random, string, io, re
+from datetime import datetime
 from flask import Flask, render_template, request, jsonify, send_file
 import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo, MenuButtonWebApp
+from reportlab.lib.pagesizes import A4
+from reportlab.pdfgen import canvas
 
 BOT_TOKEN = "9055363036:AAHzyXReSU0LdRArCizYtx9LphFUdc-rUiQ"
 ADMIN_ID = 7086003511
@@ -52,9 +55,9 @@ c.execute('''CREATE TABLE IF NOT EXISTS transactions (
     tx_type TEXT,
     amount REAL,
     note TEXT,
-    created_at TEXT
+    created_at TEXT,
+    raw_date TEXT DEFAULT ''
 )''')
-
 c.execute('''CREATE TABLE IF NOT EXISTS cashbox (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id TEXT,
@@ -64,6 +67,7 @@ c.execute('''CREATE TABLE IF NOT EXISTS cashbox (
     note TEXT,
     created_at TEXT
 )''')
+
 c.execute('''CREATE TABLE IF NOT EXISTS recharge_packs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     operator TEXT,
@@ -104,14 +108,14 @@ for col_sql in [
     "ALTER TABLE users ADD COLUMN pin_lock INTEGER DEFAULT 0",
     "ALTER TABLE users ADD COLUMN sms_bal INTEGER DEFAULT 0",
     "ALTER TABLE recharges ADD COLUMN pack_title TEXT DEFAULT 'Direct Recharge'",
-    "ALTER TABLE recharges ADD COLUMN order_date TEXT DEFAULT ''"
+    "ALTER TABLE recharges ADD COLUMN order_date TEXT DEFAULT ''",
+    "ALTER TABLE transactions ADD COLUMN raw_date TEXT DEFAULT ''"
 ]:
     try:
         c.execute(col_sql)
         conn.commit()
     except Exception:
         pass
-
 c.execute("SELECT COUNT(*) FROM recharge_packs")
 if c.fetchone()[0] == 0:
     DEFAULT_PACKS = [
@@ -139,6 +143,15 @@ if c.fetchone()[0] == 0:
     ]
     c.executemany("INSERT INTO recharge_packs (operator, category, title, validity, price) VALUES (?, ?, ?, ?, ?)", DEFAULT_PACKS)
     conn.commit()
+
+def format_custom_date(raw_date_str):
+    if not raw_date_str:
+        return time.strftime("%d %b, %I:%M %p"), time.strftime("%Y-%m-%d")
+    try:
+        dt_obj = datetime.strptime(raw_date_str.strip(), "%Y-%m-%d")
+        return dt_obj.strftime("%d %b %Y"), raw_date_str.strip()
+    except Exception:
+        return raw_date_str.strip(), raw_date_str.strip()
 def get_setting(k, d):
     c.execute("SELECT val FROM settings WHERE key = ?", (k,))
     r = c.fetchone()
@@ -406,12 +419,9 @@ def api_send_tally_sms():
 
 @app.route('/api/party_report/<int:pid>')
 def api_party_report(pid):
-    c.execute("SELECT tx_type, amount, note, created_at FROM transactions WHERE party_id = ? ORDER BY id ASC", (pid,))
-    logs = [{"type": r[0], "amount": r[1], "note": r[2], "date": r[3]} for r in c.fetchall()]
+    c.execute("SELECT tx_type, amount, note, created_at, COALESCE(raw_date, '') FROM transactions WHERE party_id = ? ORDER BY id ASC", (pid,))
+    logs = [{"type": r[0], "amount": r[1], "note": r[2], "date": r[3], "raw_date": r[4]} for r in c.fetchall()]
     return jsonify({"ok": True, "logs": logs})
-from reportlab.lib.pagesizes import A4
-from reportlab.pdfgen import canvas
-
 @app.route('/api/download_pdf/<int:pid>')
 def api_download_pdf(pid):
     start_d = request.args.get("start", "").strip()
@@ -552,19 +562,20 @@ def api_party_tx():
     d = request.json
     uid, biz_id, pid = d.get("user_id"), d.get("biz_id"), d.get("party_id")
     tx_type, amt, note = d.get("tx_type"), float(d.get("amount", 0)), d.get("note", "")
+    custom_date = d.get("custom_date", "").strip()
     if amt <= 0:
         return jsonify({"ok": False, "msg": "সঠিক টাকার পরিমাণ লিখুন!"})
     delta = amt if tx_type == "dilam" else -amt
-    now_s = time.strftime("%d %b, %I:%M %p")
+    now_s, raw_s = format_custom_date(custom_date)
     c.execute("UPDATE parties SET balance = balance + ?, updated_at = ? WHERE id = ? AND user_id = ?", (delta, int(time.time()), pid, uid))
-    c.execute("INSERT INTO transactions (user_id, biz_id, party_id, tx_type, amount, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", (uid, biz_id, pid, tx_type, amt, note, now_s))
+    c.execute("INSERT INTO transactions (user_id, biz_id, party_id, tx_type, amount, note, created_at, raw_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (uid, biz_id, pid, tx_type, amt, note, now_s, raw_s))
     conn.commit()
     return jsonify({"ok": True})
 
 @app.route('/api/party_history/<int:pid>')
 def api_party_history(pid):
-    c.execute("SELECT id, tx_type, amount, note, created_at FROM transactions WHERE party_id = ? ORDER BY id DESC LIMIT 50", (pid,))
-    logs = [{"id": r[0], "type": r[1], "amount": r[2], "note": r[3], "date": r[4]} for r in c.fetchall()]
+    c.execute("SELECT id, tx_type, amount, note, created_at, COALESCE(raw_date, '') FROM transactions WHERE party_id = ? ORDER BY id DESC LIMIT 50", (pid,))
+    logs = [{"id": r[0], "type": r[1], "amount": r[2], "note": r[3], "date": r[4], "raw_date": r[5]} for r in c.fetchall()]
     return jsonify({"ok": True, "logs": logs})
 
 @app.route('/api/edit_tx', methods=['POST'])
@@ -596,13 +607,13 @@ def api_edit_tx():
         diff = new_delta - old_delta
         c.execute("UPDATE parties SET balance = balance + ? WHERE id = ?", (diff, pid))
         if new_date:
-            c.execute("UPDATE transactions SET amount = ?, note = ?, created_at = ? WHERE id = ?", (new_amt, new_note, new_date, tx_id))
+            fmt_d, raw_d = format_custom_date(new_date)
+            c.execute("UPDATE transactions SET amount = ?, note = ?, created_at = ?, raw_date = ? WHERE id = ?", (new_amt, new_note, fmt_d, raw_d, tx_id))
         else:
             c.execute("UPDATE transactions SET amount = ?, note = ? WHERE id = ?", (new_amt, new_note, tx_id))
         conn.commit()
         return jsonify({"ok": True, "msg": "লেনদেন ও তারিখ সফলভাবে এডিট হয়েছে!"})
     return jsonify({"ok": False, "msg": "Invalid action"})
-
 @app.route('/api/cash_tx', methods=['POST'])
 def api_cash_tx():
     d = request.json
@@ -614,6 +625,7 @@ def api_cash_tx():
     c.execute("INSERT INTO cashbox (user_id, biz_id, tx_type, amount, note, created_at) VALUES (?, ?, ?, ?, ?, ?)", (uid, biz_id, tx_type, amt, note, now_s))
     conn.commit()
     return jsonify({"ok": True})
+
 @app.route('/api/deposit', methods=['POST'])
 def api_deposit():
     d = request.json
@@ -763,7 +775,7 @@ def tg_admin_panel(m):
         "📱 **রিচার্জ প্যাক কন্ট্রোল:**\n"
         "• সব প্যাক: `/packs` | ডিলিট: `/delpack ID`\n"
         "• দাম বদল: `/editpack ID নতুন_দাম`\n"
-        "• নতুন প্যাক: `/addpack Robi bundle 7দিন 149 5GB+150Min`\n\n"
+        "• নতুন প্যাক: `/addpack Robi bundle ৭ দিন 149 5GB+150Min`\n\n"
         "💾 ব্যাকআপ: `/backup` | `/autobackup_on` | `/autobackup_off`"
     )
     bot.reply_to(m, msg, parse_mode="Markdown", reply_markup=mk)
@@ -825,7 +837,8 @@ def tg_set_applink(m):
         set_setting("apk_url", link.strip())
         bot.reply_to(m, f"✅ অ্যাপ লিংক আপডেট হয়েছে:\n{link.strip()}")
     except Exception:
-        bot.reply_to(m, "❌ নিয়ম: `/setapplink https://t.me/AmarKhataApp/4`", parse_mode="Markdown")
+        bot.reply_to(m, "❌ নিয়ম: `/setapplink https://t.me`", parse_mode="Markdown")
+
 @bot.message_handler(commands=['packs'])
 def tg_list_packs(m):
     if m.from_user.id != ADMIN_ID:
@@ -849,7 +862,10 @@ def tg_add_pack(m):
     if m.from_user.id != ADMIN_ID:
         return
     try:
-        _, op, cat, val, price_str, title = m.text.strip().split(None, 5)
+        match = re.match(r'^/addpack\s+(\S+)\s+(\S+)\s+(.+?)\s+(\d+)\s+(.+)$', m.text.strip())
+        if not match:
+            raise ValueError("Invalid format")
+        op, cat, val, price_str, title = match.groups()
         op_map = {"robi": "Robi", "airtel": "Airtel", "gp": "Grameenphone", "grameenphone": "Grameenphone", "bl": "Banglalink", "banglalink": "Banglalink", "teletalk": "Teletalk"}
         op_clean = op_map.get(op.lower(), op)
         cat_clean = cat.lower()
@@ -861,8 +877,7 @@ def tg_add_pack(m):
         conn.commit()
         bot.reply_to(m, f"✅ নতুন রিচার্জ প্যাক যুক্ত হয়েছে!\n• ID: `{c.lastrowid}`\n• **{op_clean}** [{cat_clean}]\n• {title.strip()} ({val.strip()}) — **{price} TK**", parse_mode="Markdown")
     except Exception:
-        bot.reply_to(m, "❌ নিয়ম:\n`/addpack অপারেটর ক্যাটাগরি মেয়াদ দাম টাইটেল`\nউদাহরণ:\n`/addpack Robi bundle 7দিন 149 5GB + 150 Minutes`", parse_mode="Markdown")
-
+        bot.reply_to(m, "❌ নিয়ম:\n`/addpack অপারেটর ক্যাটাগরি মেয়াদ দাম টাইটেল`\nউদাহরণ:\n`/addpack Robi bundle ৭ দিন 149 5GB + 150 Minutes`", parse_mode="Markdown")
 @bot.message_handler(commands=['editpack'])
 def tg_edit_pack(m):
     if m.from_user.id != ADMIN_ID:
@@ -905,6 +920,7 @@ def tg_sales(m):
     c.execute("SELECT COUNT(*), COALESCE(SUM(amount), 0) FROM recharges WHERE status = 'Success'")
     a_cnt, a_amt = c.fetchone()
     bot.reply_to(m, f"📊 **সফল রিচার্জ রিপোর্ট ({today_s}):**\n\n📅 আজকের সফল রিচার্জ: **{t_cnt} টি** (**{t_amt} TK**)\n📈 সর্বমোট সফল রিচার্জ: **{a_cnt} টি** (**{a_amt} TK**)", parse_mode="Markdown")
+
 @bot.message_handler(commands=['autobackup_on'])
 def tg_bk_on(m):
     if m.from_user.id == ADMIN_ID:
@@ -929,7 +945,7 @@ def tg_check_bal(m):
         if not row:
             bot.reply_to(m, "❌ এই User ID খুঁজে পাওয়া যায়নি!")
             return
-        bot.reply_to(m, f"👤 নাম: **{row}** (`{uid}`)\n📞 ফোন: `{row}`\n👑 প্ল্যান: **{row}**\n💳 ব্যালেন্স: **{row} TK** | 📩 SMS: **{row} টি**", parse_mode="Markdown")
+        bot.reply_to(m, f"👤 নাম: **{row[0]}** (`{uid}`)\n📞 ফোন: `{row[1]}`\n👑 প্ল্যান: **{row[3]}**\n💳 ব্যালেন্স: **{row[2]} TK** | 📩 SMS: **{row[4]} টি**", parse_mode="Markdown")
     except Exception:
         bot.reply_to(m, "❌ নিয়ম: `/balance AK123456`", parse_mode="Markdown")
 
@@ -971,7 +987,7 @@ def tg_users(m):
         return
     c.execute("SELECT user_id, name, phone, balance, plan FROM users ORDER BY balance DESC")
     rows = c.fetchall()
-    tot_bal = sum(r for r in rows)
+    tot_bal = sum(r[3] for r in rows)
     msg = f"👥 **মোট ইউজার: {len(rows)} জন** | মোট ব্যালেন্স: **{tot_bal} TK**\n\n"
     for uid, name, phone, bal, plan in rows[:40]:
         msg += f"• `{uid}` ({name} - {phone}) ➔ **{bal} TK** [{plan}]\n"
@@ -983,6 +999,7 @@ def tg_backup(m):
         return
     with open('amarkhata.db', 'rb') as f:
         bot.send_document(ADMIN_ID, f, caption="💾 **AmarKhata Full Database Backup!**", parse_mode="Markdown")
+
 @bot.callback_query_handler(func=lambda call: True)
 def tg_cb(call):
     if call.from_user.id != ADMIN_ID:
