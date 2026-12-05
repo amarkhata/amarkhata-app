@@ -261,8 +261,8 @@
     <div class="card">
       <h3 style="font-size:15px; margin-bottom:10px;">🎧 সাপোর্ট ও অ্যাপ ডাউনলোড</h3>
       <a id="apkLinkBtn" href="https://t.me/AmarKhataApp/4" target="_blank" style="display:block; text-decoration:none; margin-bottom:8px;"><button class="btn btn-green">📲 Download / Open Android App</button></a>
-      <a href="https://t.me/ShykatAllinOneBot" target="_blank" style="display:block; text-decoration:none; margin-bottom:8px;"><button class="btn btn-outline">✈ Telegram Official Support (@ShykatAllinOneBot)</button></a>
-      <a href="https://wa.me/+8801871682222" target="_blank" style="display:block; text-decoration:none; margin-bottom:12px;"><button class="btn btn-outline">📞 WhatsApp Direct Support (01871682222)</button></a>
+      <a href="https://t.me/ShykatAllinOneBot" target="_blank" style="display:block; text-decoration:none; margin-bottom:8px;"><button class="btn btn-outline">✈ Telegram Official Support</button></a>
+      <a href="https://wa.me/+8801871682222" target="_blank" style="display:block; text-decoration:none; margin-bottom:12px;"><button class="btn btn-outline">📞 WhatsApp Support (01871682222)</button></a>
       <button class="btn btn-red" onclick="logoutApp()">লগআউট করুন</button>
     </div>
   </div>
@@ -896,7 +896,14 @@ function renderCashLogs() {
 
 function openCashModal(t) {
   CASH_TYPE = t;
-  document.getElementById('cashModalTitle').innerText = t === 'in' ? '+ ক্যাশ ইন (বেচা / জমা)' : '- ক্যাশ আউট (খরচ)';
+  const noteInp = document.getElementById('cashNote');
+  if (t === 'in') {
+    document.getElementById('cashModalTitle').innerText = '+ ক্যাশ ইন (বেচা / জমা)';
+    noteInp.placeholder = 'বিবরণ (যেমন: আজকের নগদ বিক্রি / বকেয়া আদায়)';
+  } else {
+    document.getElementById('cashModalTitle').innerText = '- ক্যাশ আউট (খরচ)';
+    noteInp.placeholder = 'বিবরণ (যেমন: দোকান ভাড়া / বিদ্যুৎ বিল / মাল ক্রয়)';
+  }
   openModal('cashModal');
 }
 
