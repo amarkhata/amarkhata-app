@@ -4,620 +4,729 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>AmarKhata - ডিজিটাল টালিখাতা ও রিচার্জ</title>
-<meta name="theme-color" content="#c62828">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
-  body { background: #f4f5f7; color: #222; padding-bottom: 75px; }
-  .header { background: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; position: sticky; top: 0; z-index: 100; }
-  .biz-btn { font-size: 17px; font-weight: 700; color: #222; display: flex; align-items: center; gap: 6px; cursor: pointer; }
-  .gold-badge { background: linear-gradient(45deg, #f5b041, #d4ac0d); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: bold; }
-  .wallet-pill { background: #ffebee; color: #c62828; padding: 5px 12px; border-radius: 20px; font-weight: 700; font-size: 13px; border: 1px solid #ffcdd2; cursor: pointer; }
-  .banner { background: linear-gradient(90deg, #b71c1c, #e53935); color: #fff; margin: 12px 12px 8px; padding: 14px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
-  .promo-slider { margin: 8px 12px 10px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; }
-  .promo-slider::-webkit-scrollbar { display: none; }
-  .promo-card { min-width: 82%; scroll-snap-align: start; border-radius: 12px; padding: 12px 14px; color: #fff; text-decoration: none; display: flex; justify-content: space-between; align-items: center; }
-  .promo-sm { background: linear-gradient(135deg, #00695c, #00897b); }
-  .promo-ds { background: linear-gradient(135deg, #1565c0, #1e88e5); }
-  .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 4px 12px; text-align: center; }
-  .q-item { background: #fff; padding: 10px 4px; border-radius: 10px; font-size: 11px; font-weight: 600; color: #333; box-shadow: 0 1px 3px rgba(0,0,0,0.06); cursor: pointer; }
-  .q-icon { font-size: 20px; display: block; margin-bottom: 4px; }
-  .summary-card { background: #fff; margin: 12px; border-radius: 12px; display: flex; padding: 16px 0; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
-  .sum-box { flex: 1; text-align: center; }
-  .sum-box:first-child { border-right: 1px solid #eee; }
-  .pabo-amt { color: #d32f2f; font-size: 22px; font-weight: 800; }
-  .debo-amt { color: #2e7d32; font-size: 22px; font-weight: 800; }
-  .sum-lbl { font-size: 12px; color: #666; margin-top: 4px; }
-  .search-bar { margin: 0 12px 10px; }
-  .search-bar input { width: 100%; padding: 10px 14px; border-radius: 25px; border: 1px solid #ddd; background: #fff; font-size: 14px; outline: none; }
-  .party-list { padding: 0 12px; }
-  .party-card { background: #fff; padding: 12px 14px; border-radius: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); cursor: pointer; }
-  .avatar { width: 40px; height: 40px; border-radius: 50%; background: #e8f5e9; color: #2e7d32; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-right: 12px; }
-  .fab { position: fixed; bottom: 80px; right: 18px; background: #c62828; color: #fff; border: none; padding: 12px 18px; border-radius: 30px; font-weight: 700; font-size: 14px; box-shadow: 0 4px 10px rgba(198,40,40,0.4); cursor: pointer; z-index: 90; }
-  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #e0e0e0; display: flex; justify-content: space-around; padding: 8px 0; z-index: 100; }
-  .nav-btn { text-align: center; font-size: 11px; color: #666; cursor: pointer; flex: 1; }
-  .nav-btn.active { color: #c62828; font-weight: 700; }
-  .nav-btn span { font-size: 19px; display: block; margin-bottom: 2px; }
-  .page { display: none; }
-  .page.active { display: block; }
-  .card { background: #fff; margin: 12px; padding: 16px; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
-  .btn-red { background: #c62828; color: #fff; border: none; padding: 12px; width: 100%; border-radius: 8px; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 10px; }
-  .btn-green { background: #2e7d32; color: #fff; border: none; padding: 12px; width: 100%; border-radius: 8px; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 10px; }
-  .inp { width: 100%; padding: 11px; border: 1px solid #ccc; border-radius: 8px; margin-top: 8px; font-size: 14px; }
-  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
-  .modal-box { background: #fff; width: 100%; max-width: 420px; border-radius: 14px; padding: 18px; max-height: 88vh; overflow-y: auto; }
-  .badge-proc { background: #fff3e0; color: #ef6c00; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
-  .badge-succ { background: #e8f5e9; color: #2e7d32; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
-  .badge-canc { background: #ffebee; color: #c62828; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
-  .rec-tabs { display: flex; border-bottom: 1px solid #e0e0e0; margin-top: 10px; overflow-x: auto; }
-  .rtab { padding: 10px 12px; font-size: 13px; font-weight: 600; color: #666; cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; }
-  .rtab.active { color: #c62828; border-bottom: 2px solid #c62828; }
-  .quick-amts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
-  .q-amt-btn { background: #f5f5f5; border: 1px solid #e0e0e0; padding: 8px; border-radius: 8px; text-align: center; font-weight: 700; font-size: 13px; cursor: pointer; }
-  .pack-card { background: #f9f9f9; border: 1px solid #eee; border-radius: 10px; padding: 12px; margin-top: 10px; display: flex; justify-content: space-between; align-items: center; }
-  .pack-price-pill { background: #b71c1c; color: #fff; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 13px; border: none; cursor: pointer; }
-  .pill-outline { border: 1px solid #c62828; color: #c62828; background: #fff; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  :root {
+    --primary: #b91c1c;
+    --primary-dark: #991b1b;
+    --green: #15803d;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 72px; }
+  .hidden { display: none !important; }
+  .header { background: var(--primary); color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 50; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+  .header h1 { font-size: 19px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .biz-bar { background: #fff; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
+  .biz-select { border: none; font-size: 15px; font-weight: 700; color: var(--text); background: transparent; outline: none; }
+  .plan-badge { background: #fef3c7; color: #b45309; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 12px; }
+  .bal-pill { background: #fee2e2; color: var(--primary); font-weight: 700; font-size: 13px; padding: 5px 10px; border-radius: 20px; cursor: pointer; }
+  .card { background: var(--card); border-radius: 14px; padding: 14px; margin: 12px; box-shadow: 0 2px 8px rgba(15,23,42,0.05); border: 1px solid var(--border); }
+  .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+  .btn-red { background: var(--primary); color: #fff; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-outline { background: #fff; border: 1.5px solid var(--border); color: var(--text); }
+  input, select { width: 100%; padding: 11px 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 15px; margin-bottom: 10px; outline: none; background: #f8fafc; }
+  input:focus, select:focus { border-color: var(--primary); background: #fff; }
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px; }
+  .sum-box { background: #fff; padding: 14px; border-radius: 14px; text-align: center; border: 1px solid var(--border); }
+  .sum-box .num { font-size: 20px; font-weight: 800; margin-bottom: 2px; }
+  .pabo { color: var(--primary); }
+  .debo { color: var(--green); }
+  .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px; }
+  .q-item { background: #fff; padding: 10px 4px; border-radius: 12px; text-align: center; font-size: 12px; font-weight: 600; border: 1px solid var(--border); cursor: pointer; }
+  .q-item span { display: block; font-size: 20px; margin-bottom: 4px; }
+  .party-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .party-row:last-child { border-bottom: none; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: #e2e8f0; color: #334155; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--border); padding: 6px 0; z-index: 50; }
+  .nav-btn { text-align: center; font-size: 11px; color: var(--muted); font-weight: 600; cursor: pointer; padding: 4px 0; }
+  .nav-btn.active { color: var(--primary); }
+  .nav-btn span { display: block; font-size: 19px; margin-bottom: 2px; }
+  .modal { position: fixed; inset: 0; background: rgba(15,23,42,0.6); z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
+  .modal-box { background: #fff; width: 100%; max-width: 500px; border-radius: 20px 20px 0 0; padding: 18px; max-height: 90vh; overflow-y: auto; }
+  .tx-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tx-table th { background: #f8fafc; padding: 8px; text-align: left; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--border); }
+  .tx-table td { padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .dilam-col { background: #fef2f2; color: var(--primary); font-weight: 700; text-align: right !important; }
+  .pelam-col { color: var(--green); font-weight: 700; text-align: right !important; }
+  .op-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; }
+  .op-pill { padding: 7px 14px; border-radius: 20px; border: 1.5px solid var(--border); background: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+  .op-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .cat-tabs { display: flex; justify-content: space-between; border-bottom: 1.5px solid var(--border); margin-bottom: 10px; }
+  .cat-tab { padding: 8px 4px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; }
+  .cat-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .pack-card { display: flex; justify-content: space-between; align-items: center; padding: 12px; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; }
+  .price-tag { background: var(--primary); color: #fff; padding: 6px 12px; border-radius: 20px; font-weight: 700; font-size: 13px; cursor: pointer; }
 </style>
-<script>document.write('<scr'+'ipt src="https://unpkg.com' + '/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></scr'+'ipt>');</script>
 </head>
 <body>
-
-<div id="authScreen" style="padding: 25px 16px; max-width: 420px; margin: auto;">
-  <div style="text-align:center; margin-bottom:20px;">
-    <h1 style="color:#c62828; font-size:21px; white-space:nowrap;">📕 আমারখাতা (AmarKhata)</h1>
-    <p style="color:#666; font-size:13px;">ডিজিটাল বাকি হিসাব, মোবাইল রিচার্জ ও ওয়ালেট</p>
-  </div>
-  <div class="card">
-    <h3 id="authTitle" style="margin-bottom:10px;">লগইন করুন</h3>
-    <input id="authName" class="inp" placeholder="আপনার ব্যবসার নাম (যেমন: Shykat Pharmacy)" style="display:none;">
-    <input id="authPhone" class="inp" type="tel" placeholder="মোবাইল নম্বর (১১ ডিজিট)">
-    <input id="authPin" class="inp" type="password" maxlength="6" placeholder="৪-৬ সংখ্যার গোপন PIN">
-    <button class="btn-red" onclick="submitAuth()">এগিয়ে যান</button>
-    <p style="text-align:center; margin-top:14px; font-size:13px; color:#c62828; cursor:pointer;" onclick="toggleAuthMode()" id="authSwitch">নতুন অ্যাকাউন্ট খুলতে এখানে ক্লিক করুন</p>
-    <p style="text-align:center; margin-top:10px; font-size:13px; color:#555; cursor:pointer;" onclick="openModal('forgotPinModal')">🔑 PIN ভুলে গেছেন? (Forgot PIN)</p>
-  </div>
+<!-- Auth Screen -->
+<div id="authScreen" class="card" style="margin-top:40px;">
+  <h2 style="text-align:center; color:var(--primary); margin-bottom:4px;">📕 আমারখাতা (AmarKhata)</h2>
+  <p style="text-align:center; color:var(--muted); font-size:13px; margin-bottom:16px;">ডিজিটাল বাকি হিসাব, মোবাইল রিচার্জ ও ওয়ালেট</p>
+  <h3 id="authTitle" style="margin-bottom:10px; font-size:16px;">লগইন করুন</h3>
+  <input type="text" id="authName" class="hidden" placeholder="আপনার বা দোকানের নাম">
+  <input type="tel" id="authPhone" placeholder="১১ ডিজিটের মোবাইল নম্বর (01XXXXXXXXX)">
+  <input type="password" id="authPin" placeholder="৪-৬ সংখ্যার গোপন PIN">
+  <button class="btn btn-red" onclick="submitAuth()">এগিয়ে যান</button>
+  <p id="toggleAuthTxt" style="text-align:center; margin-top:14px; font-size:13.5px; color:var(--primary); font-weight:600; cursor:pointer;" onclick="toggleAuthMode()">নতুন অ্যাকাউন্ট খুলতে এখানে ক্লিক করুন</p>
+  <p style="text-align:center; margin-top:10px; font-size:13px; color:var(--muted); cursor:pointer;" onclick="openModal('forgotModal')">🔑 PIN ভুলে গেছেন? (Forgot PIN)</p>
 </div>
-<div id="mainApp" style="display:none;">
+
+<!-- Main App Container -->
+<div id="appScreen" class="hidden">
   <div class="header">
-    <div class="biz-btn" onclick="openBizModal()">
-      <span id="hdrBizName">আমার ব্যবসা</span> ▾
-      <span class="gold-badge" id="hdrPlan">Free</span>
-    </div>
-    <div class="wallet-pill" onclick="switchPage('rechargePage', document.getElementById('navRec'))">
-      💳 <span id="hdrBal">0</span> ৳
-    </div>
+    <h1>📕 AmarKhata</h1>
+    <div class="bal-pill" onclick="openModal('depositModal')">💳 <span id="topBal">0</span> ৳</div>
   </div>
 
-  <div id="tallyPage" class="page active">
-    <div class="banner" onclick="switchPage('qrPage', document.getElementById('navQr'))">
+  <div class="biz-bar">
+    <div style="display:flex; align-items:center; gap:6px;">
+      <select id="bizSelect" class="biz-select" style="margin:0; padding:0;" onchange="changeBiz()"></select>
+      <span id="topPlan" class="plan-badge">Free</span>
+    </div>
+    <button style="background:#f1f5f9; border:none; padding:5px 10px; border-radius:8px; font-size:12px; font-weight:600;" onclick="openModal('bizModal')">+ ব্যবসা</button>
+  </div>
+
+  <!-- Tab 1: Tally Home -->
+  <div id="tab-tally">
+    <div class="card" style="background:linear-gradient(135deg,#b91c1c,#7f1d1d); color:#fff; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openModal('depositModal')">
       <div>
-        <div style="font-weight:700; font-size:15px;">সব পেমেন্টে Add Money একদম ফ্রি (০% চার্জ)!</div>
-        <div style="font-size:12px; opacity:0.9;">ইনস্ট্যান্ট ওয়ালেট ব্যালেন্স যোগ করুন ➔</div>
+        <div style="font-size:12px; opacity:0.9;">সব পেমেন্টে Add Money একদম ফ্রি (০% চার্জ)!</div>
+        <div style="font-size:15px; font-weight:700; margin-top:2px;">ইনস্ট্যান্ট ওয়ালেট ব্যালেন্স যোগ করুন ➔</div>
       </div>
       <div style="font-size:26px;">📲</div>
     </div>
 
-    <div class="promo-slider">
-      <a href="https://shykatmart.com" target="_blank" class="promo-card promo-sm">
-        <div>
-          <div style="font-weight:700; font-size:14px;">🛍️ ShykatMart.com</div>
-          <div style="font-size:11px; opacity:0.9;">সেরা দামে গ্যাজেট ও ফ্যাশন পণ্য কিনুন ➔</div>
-        </div>
-        <div style="font-size:24px;">🏪</div>
-      </a>
-      <a href="https://diamondshopbd.com" target="_blank" class="promo-card promo-ds">
-        <div>
-          <div style="font-weight:700; font-size:14px;">💎 DiamondShopBD.com</div>
-          <div style="font-size:11px; opacity:0.9;">ফ্রি ফায়ার, পাবজি ও ইন-গেইম টপআপ ২৪/৭ ➔</div>
-        </div>
-        <div style="font-size:24px;">🎮</div>
-      </a>
+    <div class="summary-grid">
+      <div class="sum-box">
+        <div id="totPabo" class="num pabo">0</div>
+        <div style="font-size:12px; color:var(--muted);">মোট পাবো (বাকি)</div>
+      </div>
+      <div class="sum-box">
+        <div id="totDebo" class="num debo">0</div>
+        <div style="font-size:12px; color:var(--muted);">মোট দেবো (দেনা)</div>
+      </div>
     </div>
 
     <div class="quick-grid">
-      <div class="q-item" onclick="openBizModal()"><span class="q-icon">📒</span>মাল্টি ব্যবসা</div>
-      <div class="q-item" onclick="switchPage('smsPage', null)"><span class="q-icon">💬</span>টালি-মেসেজ</div>
-      <div class="q-item" onclick="switchPage('cashPage', document.getElementById('navCash'))"><span class="q-icon">📥</span>ক্যাশবক্স</div>
-      <div class="q-item" onclick="switchPage('menuPage', document.getElementById('navMenu'))"><span class="q-icon">👑</span>গোল্ড প্ল্যান</div>
+      <div class="q-item" onclick="openModal('bizModal')"><span>📒</span>মাল্টি ব্যবসা</div>
+      <div class="q-item" onclick="openModal('smsBuyModal')"><span>💬</span>টালি-মেসেজ</div>
+      <div class="q-item" onclick="switchTab('cash')"><span>📥</span>ক্যাশবক্স</div>
+      <div class="q-item" onclick="switchTab('menu')"><span>👑</span>গোল্ড প্ল্যান</div>
     </div>
 
-    <div class="summary-card">
-      <div class="sum-box">
-        <div class="pabo-amt" id="totPabo">0</div>
-        <div class="sum-lbl">মোট পাবো (বাকি)</div>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="font-size:15px;">কাস্টমার / সাপ্লায়ার তালিকা</h3>
+        <button style="background:var(--primary); color:#fff; border:none; padding:6px 12px; border-radius:8px; font-size:12.5px; font-weight:700;" onclick="openModal('addPartyModal')">+ নতুন কাস্টমার</button>
       </div>
-      <div class="sum-box">
-        <div class="debo-amt" id="totDebo">0</div>
-        <div class="sum-lbl">মোট দেবো (দেনা)</div>
-      </div>
+      <input type="text" id="searchParty" placeholder="🔍 নাম বা মোবাইল নম্বর দিয়ে খুঁজুন..." oninput="renderParties()">
+      <div id="partyList"></div>
     </div>
-
-    <div class="search-bar">
-      <input id="searchInp" placeholder="🔍 কাস্টমার বা সাপ্লায়ার খুঁজুন..." onkeyup="renderParties()">
-    </div>
-    <div style="padding: 0 14px 6px; font-size:12px; color:#666; font-weight:600;" id="partyCountTxt">কাস্টমার / সাপ্লায়ার তালিকা</div>
-    <div class="party-list" id="partyList"></div>
-    <button class="fab" onclick="openAddPartyModal()">+ নতুন কাস্টমার</button>
   </div>
-
-  <div id="cashPage" class="page">
+  <!-- Tab 2: Cashbox -->
+  <div id="tab-cash" class="hidden">
     <div class="card" style="text-align:center;">
-      <div style="font-size:13px; color:#666;">বর্তমান ক্যাশ ব্যালেন্স</div>
-      <div style="font-size:28px; font-weight:800; color:#2e7d32; margin:6px 0;" id="cashBalTxt">0 ৳</div>
-      <div style="display:flex; gap:10px;">
-        <button class="btn-green" onclick="openCashModal('in')">+ ক্যাশ ইন (বেচা)</button>
-        <button class="btn-red" onclick="openCashModal('out')">- ক্যাশ আউট (খরচ)</button>
+      <div style="font-size:13px; color:var(--muted);">বর্তমান ক্যাশ ব্যালেন্স</div>
+      <div id="cashBal" style="font-size:28px; font-weight:800; color:var(--green); margin:6px 0;">0 ৳</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
+        <button class="btn btn-green" onclick="openCashModal('in')">+ ক্যাশ ইন (বেচা)</button>
+        <button class="btn btn-red" onclick="openCashModal('out')">- ক্যাশ আউট (খরচ)</button>
       </div>
-    </div>
-    <div class="party-list" id="cashLogsList"></div>
-  </div>
-
-  <div id="qrPage" class="page">
-    <div class="card" style="text-align:center;">
-      <h3 style="color:#c62828; margin-bottom:6px;">Bangla QR Payment (০% চার্জ)</h3>
-      <p style="font-size:12px; color:#555; margin-bottom:12px;">যেকোনো ব্যাংক অ্যাপ, bKash, Nagad বা Rocket থেকে স্ক্যান করে পেমেন্ট করুন</p>
-      <img src="/static/bangla_qr.png" alt="SHYKAT PHARMACY QR" style="width:100%; max-width:270px; border:1px solid #ddd; border-radius:10px; padding:6px;">
-      <div style="margin-top:12px; font-size:13px; font-weight:700; color:#1565c0;">Merchant: SHYKAT PHARMACY</div>
-      <button class="btn-red" onclick="openDepositModal('Bangla QR')">QR পেমেন্ট করে TrxID সাবমিট করুন</button>
-    </div>
-  </div>
-  <div id="smsPage" class="page">
-    <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
-      <div><b>📩 টালি-মেসেজ ব্যালেন্স</b><br><small style="color:#666;">তাগাদা ও লেনদেন SMS পাঠাতে</small></div>
-      <div style="font-size:24px; font-weight:800; color:#c62828;" id="smsBalTxt">0</div>
     </div>
     <div class="card">
-      <h3 style="margin-bottom:8px;">টালি-মেসেজ প্যাক সিলেক্ট করুন</h3>
-      <div class="pack-card"><div><b>৬৫০ টালি-মেসেজ</b> <span class="badge-succ">অধিক সাশ্রয়ী</span></div><button class="pack-price-pill" id="btnSms650" onclick="buySmsPack(650)">৳ ৩৫০</button></div>
-      <div class="pack-card"><div><b>৩৫০ টালি-মেসেজ</b> <span class="badge-proc">সাশ্রয়ী</span></div><button class="pack-price-pill" id="btnSms350" onclick="buySmsPack(350)">৳ ২০০</button></div>
-      <div class="pack-card"><div><b>২০০ টালি-মেসেজ</b></div><button class="pack-price-pill" id="btnSms200" onclick="buySmsPack(200)">৳ ১২০</button></div>
-      <div class="pack-card"><div><b>১০০ টালি-মেসেজ</b></div><button class="pack-price-pill" id="btnSms100" onclick="buySmsPack(100)">৳ ৭০</button></div>
-      <div class="pack-card"><div><b>২৫ টালি-মেসেজ</b></div><button class="pack-price-pill" id="btnSms25" onclick="buySmsPack(25)">৳ ২০</button></div>
+      <h3 style="font-size:15px; margin-bottom:8px;">ক্যাশ লেনদেনের ইতিহাস</h3>
+      <div id="cashLogs"></div>
     </div>
   </div>
 
-  <div id="rechargePage" class="page">
+  <!-- Tab 3: Bangla QR -->
+  <div id="tab-qr" class="hidden">
+    <div class="card" style="text-align:center;">
+      <h3 style="color:var(--primary); margin-bottom:4px;">Bangla QR Payment (০% চার্জ)</h3>
+      <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">যেকোনো ব্যাংক অ্যাপ, bKash, Nagad বা Rocket থেকে স্ক্যান করে পেমেন্ট করুন</p>
+      <img src="/static/bangla_qr.png" alt="SHYKAT PHARMACY QR" style="width:240px; max-width:100%; border-radius:12px; border:1px solid var(--border); padding:6px;">
+      <p style="font-weight:700; margin-top:8px;">Merchant: SHYKAT PHARMACY</p>
+      <button class="btn btn-red" style="margin-top:12px;" onclick="openModal('depositModal')">QR পেমেন্ট করে TrxID সাবমিট করুন</button>
+    </div>
+  </div>
+
+  <!-- Tab 4: Mobile Recharge -->
+  <div id="tab-recharge" class="hidden">
     <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
       <div>
-        <div style="font-size:12px; color:#666;">ওয়ালেট ব্যালেন্স (ID: <b id="walUid"></b>)</div>
-        <div style="font-size:24px; font-weight:800; color:#c62828;" id="walBal">0 ৳</div>
+        <div style="font-size:12px; color:var(--muted);">ওয়ালেট ব্যালেন্স (ID: <span id="recUid"></span>)</div>
+        <div style="font-size:20px; font-weight:800; color:var(--primary);"><span id="recBal">0</span> ৳</div>
       </div>
-      <button class="btn-green" style="width:auto; padding:10px 16px; margin:0;" onclick="openDepositModal('bKash Merchant')">+ Add Money</button>
+      <button style="background:var(--green); color:#fff; border:none; padding:8px 14px; border-radius:8px; font-weight:700;" onclick="openModal('depositModal')">+ Add Money</button>
     </div>
 
     <div class="card">
-      <h3 style="margin-bottom:6px;">📱 মোবাইল রিচার্জ</h3>
-      <div style="display:flex; gap:8px;">
-        <input id="recNum" class="inp" style="flex:2;" type="tel" maxlength="11" placeholder="১১ ডিজিটের মোবাইল নম্বর" onkeyup="autoDetectOp()">
-        <select id="recOp" class="inp" style="flex:1;" onchange="renderPacks()">
+      <h3 style="font-size:15px; margin-bottom:10px;">📱 মোবাইল রিচার্জ</h3>
+      <div style="display:grid; grid-template-columns:2fr 1fr; gap:8px;">
+        <input type="tel" id="recPhone" maxlength="11" placeholder="১১ ডিজিটের মোবাইল নম্বর">
+        <select id="recOp" onchange="syncOpPill()">
           <option value="Robi">Robi</option>
           <option value="Airtel">Airtel</option>
-          <option value="Grameenphone">Grameenphone</option>
+          <option value="Grameenphone">Grameen</option>
           <option value="Banglalink">Banglalink</option>
           <option value="Teletalk">Teletalk</option>
         </select>
       </div>
 
-      <div class="rec-tabs">
-        <div class="rtab active" onclick="switchRecTab('taka', this)">টাকা</div>
-        <div class="rtab" onclick="switchRecTab('bundle', this)">বান্ডেল</div>
-        <div class="rtab" onclick="switchRecTab('internet', this)">ইন্টারনেট</div>
-        <div class="rtab" onclick="switchRecTab('minute', this)">মিনিট</div>
-        <div class="rtab" onclick="switchRecTab('callrate', this)">কলরেট</div>
+      <div class="cat-tabs">
+        <div class="cat-tab active" onclick="setPackCat('amount', this)">টাকা</div>
+        <div class="cat-tab" onclick="setPackCat('bundle', this)">বান্ডেল</div>
+        <div class="cat-tab" onclick="setPackCat('internet', this)">ইন্টারনেট</div>
+        <div class="cat-tab" onclick="setPackCat('minute', this)">মিনিট</div>
+        <div class="cat-tab" onclick="setPackCat('callrate', this)">কলরেট</div>
       </div>
 
-      <div id="takaTabBox">
-        <input id="recAmt" class="inp" type="number" placeholder="৳ টাকার পরিমাণ">
-        <div class="quick-amts">
-          <div class="q-amt-btn" onclick="document.getElementById('recAmt').value=20">৳ ২০</div>
-          <div class="q-amt-btn" onclick="document.getElementById('recAmt').value=30">৳ ৩০</div>
-          <div class="q-amt-btn" onclick="document.getElementById('recAmt').value=50">৳ ৫০</div>
-          <div class="q-amt-btn" onclick="document.getElementById('recAmt').value=100">৳ ১০০</div>
+      <div id="directAmountBox">
+        <input type="number" id="recAmt" placeholder="টাকার পরিমাণ লিখুন (সর্বনিম্ন ১০৳)">
+        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:10px;">
+          <button class="btn btn-outline" style="padding:8px;" onclick="document.getElementById('recAmt').value=20">৳ ২০</button>
+          <button class="btn btn-outline" style="padding:8px;" onclick="document.getElementById('recAmt').value=30">৳ ৩০</button>
+          <button class="btn btn-outline" style="padding:8px;" onclick="document.getElementById('recAmt').value=50">৳ ৫০</button>
+          <button class="btn btn-outline" style="padding:8px;" onclick="document.getElementById('recAmt').value=100">৳ ১০০</button>
         </div>
-        <button class="btn-red" onclick="submitRecharge(null, 'Direct Amount Recharge')">পরবর্তী (রিচার্জ করুন)</button>
+        <button class="btn btn-red" onclick="submitDirectRecharge()">পরবর্তী (রিচার্জ করুন)</button>
       </div>
 
-      <div id="packsTabBox" style="display:none;">
-        <div style="font-size:11px; color:#666; margin-top:8px;">ℹ️ অফার কিনতে লাল দাম বাটনে ক্লিক করুন:</div>
-        <div id="packsContainer"></div>
-      </div>
-    </div>
-
-    <div style="padding: 4px 14px; font-size:13px; font-weight:700;">সাম্প্রতিক রিচার্জ হিস্ট্রি</div>
-    <div class="party-list" id="rechargeList"></div>
-  </div>
-  <div id="menuPage" class="page">
-    <div class="card">
-      <h3 id="profName">ব্যবসার নাম</h3>
-      <p style="font-size:13px; color:#666;" id="profPhone">ফোন নম্বর</p>
-      <p style="font-size:13px; color:#c62828; font-weight:700; margin-top:4px;">User ID: <span id="profUid"></span> | টালি-মেসেজ: <span id="profSms">0</span></p>
-      <p style="font-size:12px; color:#2e7d32; margin-top:4px;">বর্তমান প্ল্যান: <b id="profPlan">Free</b> (<span id="profExp"></span>)</p>
-    </div>
-
-    <div class="card" style="border: 2px solid #f5b041;">
-      <h3 style="color:#b7950b;">👑 AmarKhata Gold সাবস্ক্রিপশন</h3>
-      <div style="background:#fef9e7; padding:12px; border-radius:8px; margin:10px 0; display:flex; justify-content:space-between; align-items:center;">
-        <div><b>১ মাস Gold প্যাক</b><br><small>আনলিমিটেড কাস্টমার + ৩ ব্যবসা + <b>২০টি ফ্রি SMS</b></small></div>
-        <button class="btn-red" style="width:auto; padding:8px 14px; margin:0;" onclick="buySub('monthly')" id="btnSubMonthly">৫০ ৳</button>
-      </div>
-      <div style="background:#fef9e7; padding:12px; border-radius:8px; margin:10px 0; display:flex; justify-content:space-between; align-items:center;">
-        <div><b>৬ মাস Gold প্যাক ⭐</b><br><small>আনলিমিটেড ব্যবসা + <b>১৫০টি ফ্রি SMS</b></small></div>
-        <button class="btn-red" style="width:auto; padding:8px 14px; margin:0; background:#e67e22;" onclick="buySub('halfyearly')" id="btnSubHalf">২৫০ ৳</button>
-      </div>
-      <div style="background:#fef9e7; padding:12px; border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
-        <div><b>১ বছর Gold প্যাক 🔥</b><br><small>সব আনলিমিটেড + <b>৩০০টি ফ্রি SMS</b></small></div>
-        <button class="btn-green" style="width:auto; padding:8px 14px; margin:0;" onclick="buySub('yearly')" id="btnSubYearly">৪৫০ ৳</button>
+      <div id="packListBox" class="hidden">
+        <p style="font-size:12px; color:var(--muted); margin-bottom:8px;">ℹ অফার কিনতে লাল দাম বাটনে ক্লিক করুন:</p>
+        <div id="packList"></div>
       </div>
     </div>
 
     <div class="card">
-      <h3 style="margin-bottom:8px;">🔐 অ্যাপ সিকিউরিটি সেটিংস</h3>
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #eee;">
-        <div><b>লেনদেন ও এন্ট্রি PIN লক</b><br><small style="color:#666;">চালু থাকলে টাকা লেনদেনে PIN চাইবে</small></div>
-        <input type="checkbox" id="pinLockToggle" style="width:20px; height:20px;" onchange="togglePinLock()">
-      </div>
-      <button class="inp" style="font-weight:700; color:#333; cursor:pointer;" onclick="openModal('changePinModal')">🔑 PIN পরিবর্তন করুন</button>
-    </div>
-
-    <div class="card">
-      <h3 style="margin-bottom:8px;">🎧 সাপোর্ট ও অ্যাপ ডাউনলোড</h3>
-      <a id="apkDownloadBtn" href="https://t.me/AmarKhataApp/4" target="_blank" style="display:block; background:#fff3e0; color:#e65100; padding:12px; border-radius:8px; text-decoration:none; font-weight:700; margin-bottom:8px;">📲 Download / Open Android App</a>
-      <a href="https://t.me/ShykatAllinOneBot" target="_blank" style="display:block; background:#e1f5fe; color:#0277bd; padding:12px; border-radius:8px; text-decoration:none; font-weight:700; margin-bottom:8px;">✈️ Telegram Official Support (@ShykatAllinOneBot)</a>
-      <a href="https://wa.me/8801871682222" target="_blank" style="display:block; background:#e8f5e9; color:#2e7d32; padding:12px; border-radius:8px; text-decoration:none; font-weight:700;">📞 WhatsApp Direct Support (01871682222)</a>
-    </div>
-
-    <div class="card">
-      <button class="btn-red" onclick="logout()">লগআউট করুন</button>
+      <h3 style="font-size:15px; margin-bottom:8px;">সাম্প্রতিক রিচার্জ হিস্ট্রি</h3>
+      <div id="recHistory"></div>
     </div>
   </div>
+  <!-- Tab 5: Menu & Gold Subscription -->
+  <div id="tab-menu" class="hidden">
+    <div class="card">
+      <h3 id="profName" style="font-size:17px;">ব্যবসার নাম</h3>
+      <p id="profPhone" style="font-size:13px; color:var(--muted);">ফোন নম্বর</p>
+      <p style="font-size:13px; margin-top:4px;">User ID: <strong id="profUid"></strong> | টালি-মেসেজ: <strong id="profSms">0</strong></p>
+      <p style="font-size:13px; margin-top:4px;">বর্তমান প্ল্যান: <strong id="profPlan" style="color:var(--primary);">Free</strong> (<span id="profExp"></span>)</p>
+    </div>
 
-  <div class="bottom-nav">
-    <div class="nav-btn active" onclick="switchPage('tallyPage', this)"><span>📕</span>টালি</div>
-    <div class="nav-btn" id="navCash" onclick="switchPage('cashPage', this)"><span>📥</span>ক্যাশবক্স</div>
-    <div class="nav-btn" id="navQr" onclick="switchPage('qrPage', this)"><span>🏁</span>QR কোড</div>
-    <div class="nav-btn" id="navRec" onclick="switchPage('rechargePage', this)"><span>📱</span>রিচার্জ</div>
-    <div class="nav-btn" id="navMenu" onclick="switchPage('menuPage', this)"><span>☰</span>মেনু</div>
+    <div class="card">
+      <h3 style="font-size:15px; margin-bottom:10px;">👑 AmarKhata Gold সাবস্ক্রিপশন</h3>
+      <div class="pack-card">
+        <div><strong>১ মাস Gold প্যাক</strong><br><span style="font-size:12px; color:var(--muted);">আনলিমিটেড কাস্টমার + ৩ ব্যবসা + ২০টি ফ্রি SMS</span></div>
+        <div class="price-tag" onclick="buySub('monthly')"><span id="pMonthly">50</span> ৳</div>
+      </div>
+      <div class="pack-card">
+        <div><strong>৬ মাস Gold প্যাক ⭐</strong><br><span style="font-size:12px; color:var(--muted);">আনলিমিটেড ব্যবসা + ১৫০টি ফ্রি SMS</span></div>
+        <div class="price-tag" onclick="buySub('halfyearly')"><span id="pHalf">250</span> ৳</div>
+      </div>
+      <div class="pack-card">
+        <div><strong>১ বছর Gold প্যাক 🔥</strong><br><span style="font-size:12px; color:var(--muted);">সব আনলিমিটেড + ৩০০টি ফ্রি SMS</span></div>
+        <div class="price-tag" onclick="buySub('yearly')"><span id="pYearly">450</span> ৳</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:15px; margin-bottom:10px;">🔐 অ্যাপ সিকিউরিটি সেটিংস</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div><strong>লেনদেন ও এন্ট্রি PIN লক</strong><br><span style="font-size:12px; color:var(--muted);">চালু থাকলে টাকা লেনদেনে PIN চাইবে</span></div>
+        <input type="checkbox" id="pinLockToggle" style="width:22px; height:22px; margin:0;" onchange="togglePinLock()">
+      </div>
+      <button class="btn btn-outline" onclick="openModal('changePinModal')">🔑 PIN পরিবর্তন করুন</button>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:15px; margin-bottom:10px;">🎧 সাপোর্ট ও অ্যাপ ডাউনলোড</h3>
+      <a id="apkLinkBtn" href="https://t.me/AmarKhataApp/4" target="_blank" style="display:block; text-decoration:none; margin-bottom:8px;"><button class="btn btn-green">📲 Download / Open Android App</button></a>
+      <a href="https://t.me/ShykatAllinOneBot" target="_blank" style="display:block; text-decoration:none; margin-bottom:8px;"><button class="btn btn-outline">✈ Telegram Official Support (@ShykatAllinOneBot)</button></a>
+      <a href="https://wa.me/+8801871682222" target="_blank" style="display:block; text-decoration:none; margin-bottom:12px;"><button class="btn btn-outline">📞 WhatsApp Direct Support (01871682222)</button></a>
+      <button class="btn btn-red" onclick="logoutApp()">লগআউট করুন</button>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="nav">
+    <div class="nav-btn active" id="nav-tally" onclick="switchTab('tally')"><span>📕</span>টালি</div>
+    <div class="nav-btn" id="nav-cash" onclick="switchTab('cash')"><span>📥</span>ক্যাশবক্স</div>
+    <div class="nav-btn" id="nav-qr" onclick="switchTab('qr')"><span>🏁</span>QR কোড</div>
+    <div class="nav-btn" id="nav-recharge" onclick="switchTab('recharge')"><span>📱</span>রিচার্জ</div>
+    <div class="nav-btn" id="nav-menu" onclick="switchTab('menu')"><span>☰</span>মেনু</div>
   </div>
 </div>
-<div id="addPartyModal" class="modal"><div class="modal-box">
-  <h3>নতুন কাস্টমার / সাপ্লায়ার</h3>
-  <select id="pType" class="inp"><option value="customer">কাস্টমার</option><option value="supplier">সাপ্লায়ার</option></select>
-  <input id="pName" class="inp" placeholder="নাম লিখুন">
-  <input id="pPhone" class="inp" type="tel" placeholder="মোবাইল নম্বর (ঐচ্ছিক)">
-  <button class="btn-red" onclick="saveParty()">সেভ করুন</button>
-  <button class="inp" onclick="closeModal('addPartyModal')">বন্ধ করুন</button>
-</div></div>
-
-<div id="txModal" class="modal"><div class="modal-box">
-  <div style="display:flex; justify-content:space-between; align-items:center;">
-    <h3 id="txPartyTitle">হিসাব এন্ট্রি</h3>
-    <div style="display:flex; gap:6px;">
-      <button class="pill-outline" onclick="openTagadaModal()">🔔 তাগাদা</button>
-      <button class="pill-outline" onclick="openFullReport()">📄 রিপোর্ট</button>
+<!-- Modal: Add Customer / Supplier -->
+<div id="addPartyModal" class="modal hidden">
+  <div class="modal-box">
+    <h3 style="margin-bottom:12px;">নতুন কাস্টমার / সাপ্লায়ার</h3>
+    <select id="newPartyType">
+      <option value="customer">কাস্টমার</option>
+      <option value="supplier">সাপ্লায়ার</option>
+    </select>
+    <input type="text" id="newPartyName" placeholder="কাস্টমার বা সাপ্লায়ারের নাম">
+    <input type="tel" id="newPartyPhone" placeholder="মোবাইল নম্বর (ঐচ্ছিক)">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <button class="btn btn-red" onclick="saveParty()">সেভ করুন</button>
+      <button class="btn btn-outline" onclick="closeModal('addPartyModal')">বন্ধ করুন</button>
     </div>
   </div>
-  <p id="txPartyBal" style="font-size:13px; color:#c62828; margin:6px 0;"></p>
-  <input id="txAmt" class="inp" type="number" placeholder="টাকার পরিমাণ">
-  <input id="txNote" class="inp" placeholder="বিবরণ (যেমন: ওষুধ বাকি / নগদ জমা)">
-  <div style="display:flex; gap:8px;">
-    <button class="btn-red" onclick="savePartyTx('dilam')">দিলাম/বেচা</button>
-    <button class="btn-green" onclick="savePartyTx('pelam')">পেলাম/জমা</button>
-  </div>
-  <div id="partyHistoryBox" style="margin-top:12px; max-height:180px; overflow-y:auto; font-size:12px;"></div>
-  <button class="inp" onclick="closeModal('txModal')">বন্ধ করুন</button>
-</div></div>
+</div>
 
-<div id="tagadaModal" class="modal"><div class="modal-box">
-  <h3>🔔 তাগাদা পাঠাই</h3>
-  <div id="tagadaPreviewBox" style="background:#fff8e1; border:1px solid #ffe082; padding:12px; border-radius:10px; margin:10px 0; font-size:13px; line-height:1.6;"></div>
-  <div style="display:flex; gap:8px;">
-    <button class="btn-red" onclick="sendTagadaSms()">✉️ টালি-মেসেজ (<span id="tagadaSmsLeft">0</span>)</button>
-    <button class="btn-green" onclick="shareTagadaText()">📤 শেয়ার করি</button>
-  </div>
-  <button class="inp" onclick="closeModal('tagadaModal')">বন্ধ করুন</button>
-</div></div>
-<div id="reportModal" class="modal"><div class="modal-box" style="max-width:440px;">
-  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-    <div style="display:flex; gap:5px;">
-      <button class="pill-outline" onclick="filterReportDays(30)">৩০ দিন</button>
-      <button class="pill-outline" onclick="filterReportDays(90)">৩ মাস</button>
-      <button class="pill-outline" onclick="filterReportDays(0)">সব</button>
-    </div>
-    <button onclick="closeModal('reportModal')" style="border:none; background:#eee; padding:5px 10px; border-radius:8px; font-weight:700;">✕</button>
-  </div>
-  <div style="display:flex; gap:6px; margin-bottom:8px; align-items:center;">
-    <input type="date" id="repStartDate" class="inp" style="margin-top:0; padding:7px; font-size:12px;">
-    <span style="font-size:12px; font-weight:700;">থেকে</span>
-    <input type="date" id="repEndDate" class="inp" style="margin-top:0; padding:7px; font-size:12px;">
-  </div>
-  <div style="display:flex; gap:8px; margin-bottom:10px;">
-    <button class="btn-red" style="margin-top:0; padding:10px; font-size:13px;" onclick="downloadReportPDF()">📥 ডাউনলোড PDF</button>
-    <button class="btn-green" style="margin-top:0; padding:10px; font-size:13px;" onclick="shareTagadaText()">📤 রিপোর্ট শেয়ার</button>
-  </div>
-
-  <div id="printableReport" style="background:#ffffff; padding:24px 20px; font-family:'Segoe UI', sans-serif; color:#222; width:100%;">
-    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:18px;">
+<!-- Modal: Party Ledger & Custom Date Entry -->
+<div id="partyModal" class="modal hidden">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
       <div>
-        <div style="font-size:19px; font-weight:700; color:#b71c1c;" id="repShopName">আমার ব্যবসা</div>
-        <div style="font-size:12px; color:#333; margin-top:2px;" id="repShopPhone">মোবাইল নম্বরঃ </div>
+        <h3 id="pmName" style="font-size:17px;">কাস্টমার</h3>
+        <div id="pmBalTxt" style="font-size:13px; font-weight:700;">পাবো 0 ৳</div>
       </div>
-      <div style="color:#c62828; font-size:18px; font-weight:800;">📕 AmarKhata</div>
+      <div style="display:flex; gap:6px;">
+        <button style="background:#fef3c7; color:#b45309; border:none; padding:6px 10px; border-radius:8px; font-size:12px; font-weight:700;" onclick="openTagadaModal()">🔔 তাগাদা</button>
+        <button style="background:#e0f2fe; color:#0369a1; border:none; padding:6px 10px; border-radius:8px; font-size:12px; font-weight:700;" onclick="openReportModal()">📄 রিপোর্ট</button>
+      </div>
     </div>
 
-    <div style="margin-bottom:16px;">
-      <div style="font-size:16px; font-weight:700; color:#111;" id="repPartyName">কাস্টমার</div>
-      <div style="font-size:12px; color:#333; margin-top:2px;">(Ph: <span id="repPartyPhone"></span>)</div>
-      <div style="font-size:11.5px; color:#555; margin-top:6px;" id="repDateTxt"></div>
+    <div style="background:#f8fafc; padding:10px; border-radius:12px; border:1px solid var(--border); margin-bottom:10px;">
+      <input type="number" id="txAmt" placeholder="টাকার পরিমাণ লিখুন (৳)">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <input type="text" id="txNote" placeholder="বিবরণ (যেমন: বাকি/নগদ)" style="margin-bottom:8px;">
+        <input type="date" id="txCustomDate" title="কাস্টম তারিখ সিলেক্ট করুন" style="margin-bottom:8px;">
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button class="btn btn-red" onclick="submitPartyTx('dilam')">দিলাম / বেচা</button>
+        <button class="btn btn-green" onclick="submitPartyTx('pelam')">পেলাম / জমা</button>
+      </div>
     </div>
 
-    <table style="width:100%; border-collapse:collapse; font-size:12px;">
-      <thead>
-        <tr style="background:#f3f4f6; color:#333; border-top:1px solid #e5e7eb; border-bottom:1px solid #e5e7eb;">
-          <th style="padding:10px 8px; text-align:left; width:30%;">তারিখ</th>
-          <th style="padding:10px 8px; text-align:left; width:32%;">বিবরণ</th>
-          <th style="padding:10px 8px; text-align:right; width:19%;">দিলাম</th>
-          <th style="padding:10px 8px; text-align:right; width:19%;">পেলাম</th>
-        </tr>
-      </thead>
-      <tbody id="repTableBody"></tbody>
-      <tfoot>
-        <tr style="border-top:1px solid #e5e7eb; border-bottom:1px solid #e5e7eb; font-weight:700; font-size:13px;">
-          <td style="padding:11px 8px;"></td>
-          <td style="padding:11px 8px; text-align:right; color:#333;">সর্বমোট</td>
-          <td style="padding:11px 8px; text-align:right; background:#fdf2f4; color:#c62828;" id="repTotDilam">0</td>
-          <td style="padding:11px 8px; text-align:right; background:#f2fbf6; color:#2e7d32;" id="repTotPelam">0</td>
-        </tr>
-        <tr style="border-bottom:1px solid #e5e7eb; font-weight:800; font-size:13.5px;">
-          <td style="padding:11px 8px;"></td>
-          <td style="padding:11px 8px; text-align:right; color:#333;">ব্যালেন্স</td>
-          <td style="padding:11px 8px; text-align:right; background:#fdf2f4; color:#c62828;" id="repBalDilam"></td>
-          <td style="padding:11px 8px; text-align:right; background:#f2fbf6; color:#2e7d32;" id="repBalPelam"></td>
-        </tr>
-      </tfoot>
-    </table>
-
-    <div style="text-align:right; font-size:10.5px; color:#666; margin-top:20px;">Page no. 1 of 1</div>
+    <p style="font-size:11.5px; color:var(--muted); margin-bottom:6px;">💡 যেকোনো লেনদেন এডিট বা তারিখ পরিবর্তন করতে তার ওপর ট্যাপ করুন:</p>
+    <div style="max-height:240px; overflow-y:auto;">
+      <table class="tx-table">
+        <thead><tr><th>তারিখ ও বিবরণ</th><th style="text-align:right;">দিলাম</th><th style="text-align:right;">পেলাম</th></tr></thead>
+        <tbody id="partyTxList"></tbody>
+      </table>
+    </div>
+    <button class="btn btn-outline" style="margin-top:10px;" onclick="closeModal('partyModal')">বন্ধ করুন</button>
   </div>
-</div></div>
-<div id="depositModal" class="modal"><div class="modal-box">
-  <h3>💳 ওয়ালেটে টাকা যোগ করুন</h3>
-  <select id="depMethod" class="inp" onchange="updateDepositInfo()">
-    <option value="bKash Merchant">bKash Merchant</option>
-    <option value="Nagad Personal">Nagad Personal</option>
-    <option value="Rocket Personal">Rocket Personal</option>
-    <option value="Bangla QR">Bangla QR Payment</option>
-  </select>
-  <div id="depNumberBox" style="background:#f1f8e9; padding:10px; border-radius:8px; margin-top:8px; font-size:13px; font-weight:700; color:#1b5e20;"></div>
-  <input id="depAmt" class="inp" type="number" placeholder="টাকার পরিমাণ (যেমন: 500)" onkeyup="calcFee()">
-  <div id="depCalcTxt" style="font-size:12px; color:#2e7d32; font-weight:700; margin-top:6px;"></div>
-  <input id="depTrx" class="inp" placeholder="Transaction ID (TrxID) লিখুন">
-  <button class="btn-green" onclick="submitDeposit()">সাবমিট করুন</button>
-  <button class="inp" onclick="closeModal('depositModal')">বন্ধ করুন</button>
-</div></div>
+</div>
 
-<div id="bizModal" class="modal"><div class="modal-box">
-  <h3>📒 আপনার ব্যবসাসমূহ</h3>
-  <div id="bizListBox" style="margin:10px 0;"></div>
-  <input id="newBizName" class="inp" placeholder="নতুন ব্যবসার নাম">
-  <button class="btn-red" onclick="addBusiness()">+ নতুন ব্যবসা যোগ করুন</button>
-  <button class="inp" onclick="closeModal('bizModal')">বন্ধ করুন</button>
-</div></div>
+<!-- Modal: Edit / Delete Transaction (With Custom Date) -->
+<div id="editTxModal" class="modal hidden">
+  <div class="modal-box">
+    <h3 style="margin-bottom:10px;">✏️ লেনদেন এডিট / ডিলিট</h3>
+    <label style="font-size:12px; color:var(--muted);">টাকার পরিমাণ (৳)</label>
+    <input type="number" id="editTxAmt" placeholder="টাকার পরিমাণ">
+    <label style="font-size:12px; color:var(--muted);">বিবরণ / নোট</label>
+    <input type="text" id="editTxNote" placeholder="বিবরণ লিখুন">
+    <label style="font-size:12px; color:var(--muted);">তারিখ পরিবর্তন (Custom Date)</label>
+    <input type="date" id="editTxDate">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+      <button class="btn btn-green" onclick="saveEditedTx()">✅ আপডেট করুন</button>
+      <button class="btn btn-red" onclick="deleteEditedTx()">🗑️ ডিলিট করুন</button>
+    </div>
+    <button class="btn btn-outline" onclick="closeModal('editTxModal')">বন্ধ করুন</button>
+  </div>
+</div>
+<!-- Modal: Tagada SMS -->
+<div id="tagadaModal" class="modal hidden">
+  <div class="modal-box">
+    <h3 style="margin-bottom:8px;">🔔 তাগাদা পাঠাই</h3>
+    <textarea id="tagadaTxt" rows="4" style="width:100%; padding:10px; border-radius:10px; border:1.5px solid var(--border); font-size:14px; margin-bottom:10px;"></textarea>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+      <button class="btn btn-red" onclick="sendTallySms()">✉ টালি-মেসেজ (<span id="tagadaSmsCnt">0</span>)</button>
+      <button class="btn btn-green" onclick="shareTagadaWhatsapp()">📤 শেয়ার করি</button>
+    </div>
+    <button class="btn btn-outline" onclick="closeModal('tagadaModal')">বন্ধ করুন</button>
+  </div>
+</div>
 
-<div id="cashModal" class="modal"><div class="modal-box">
-  <h3 id="cashModalTitle">ক্যাশ এন্ট্রি</h3>
-  <input id="cashAmt" class="inp" type="number" placeholder="টাকার পরিমাণ">
-  <input id="cashNote" class="inp" placeholder="বিবরণ">
-  <button class="btn-green" onclick="saveCashTx()">সেভ করুন</button>
-  <button class="inp" onclick="closeModal('cashModal')">বন্ধ করুন</button>
-</div></div>
+<!-- Modal: Buy Tally SMS -->
+<div id="smsBuyModal" class="modal hidden">
+  <div class="modal-box">
+    <h3 style="margin-bottom:4px;">📩 টালি-মেসেজ প্যাক কিনুন</h3>
+    <p style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">বর্তমান ব্যালেন্স: <strong id="modalSmsBal">0</strong> টি SMS</p>
+    <div class="pack-card"><div><strong>২৫ টালি-মেসেজ</strong></div><div class="price-tag" onclick="buySms('25')">৳ <span id="sp25">20</span></div></div>
+    <div class="pack-card"><div><strong>১০০ টালি-মেসেজ</strong></div><div class="price-tag" onclick="buySms('100')">৳ <span id="sp100">70</span></div></div>
+    <div class="pack-card"><div><strong>২০০ টালি-মেসেজ</strong></div><div class="price-tag" onclick="buySms('200')">৳ <span id="sp200">120</span></div></div>
+    <div class="pack-card"><div><strong>৩৫০ টালি-মেসেজ</strong></div><div class="price-tag" onclick="buySms('350')">৳ <span id="sp350">200</span></div></div>
+    <div class="pack-card"><div><strong>৬৫০ টালি-মেসেজ</strong></div><div class="price-tag" onclick="buySms('650')">৳ <span id="sp650">350</span></div></div>
+    <button class="btn btn-outline" style="margin-top:8px;" onclick="closeModal('smsBuyModal')">বন্ধ করুন</button>
+  </div>
+</div>
 
-<div id="changePinModal" class="modal"><div class="modal-box">
-  <h3>🔑 PIN পরিবর্তন করুন</h3>
-  <input id="oldPinInp" class="inp" type="password" maxlength="6" placeholder="বর্তমান PIN লিখুন">
-  <input id="newPinInp" class="inp" type="password" maxlength="6" placeholder="নতুন ৪-৬ সংখ্যার PIN লিখুন">
-  <button class="btn-red" onclick="submitChangePin()">PIN আপডেট করুন</button>
-  <button class="inp" onclick="closeModal('changePinModal')">বন্ধ করুন</button>
-</div></div>
+<!-- Modal: PDF & Statement Report -->
+<div id="reportModal" class="modal hidden">
+  <div class="modal-box">
+    <h3 style="margin-bottom:10px;">📄 কাস্টমার স্টেটমেন্ট রিপোর্ট</h3>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <input type="date" id="repStart">
+      <input type="date" id="repEnd">
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+      <button class="btn btn-red" onclick="downloadPartyPdf()">📥 ডাউনলোড PDF</button>
+      <button class="btn btn-green" onclick="sharePartyReport()">📤 রিপোর্ট শেয়ার</button>
+    </div>
+    <button class="btn btn-outline" onclick="closeModal('reportModal')">বন্ধ করুন</button>
+  </div>
+</div>
 
-<div id="forgotPinModal" class="modal"><div class="modal-box">
-  <h3>🔐 PIN রিসেট রিকোয়েস্ট</h3>
-  <p style="font-size:12px; color:#666; margin-bottom:6px;">আপনার রেজিস্টার্ড মোবাইল নম্বর ও User ID দিয়ে নতুন PIN সেট করুন:</p>
-  <input id="fpPhone" class="inp" type="tel" placeholder="মোবাইল নম্বর (১১ ডিজিট)">
-  <input id="fpUid" class="inp" placeholder="User ID (যেমন: AK123456)">
-  <input id="fpNewPin" class="inp" type="password" maxlength="6" placeholder="নতুন ৪-৬ সংখ্যার PIN দিন">
-  <button class="btn-red" onclick="submitForgotPin()">রিকোয়েস্ট পাঠান</button>
-  <button class="inp" onclick="closeModal('forgotPinModal')">বন্ধ করুন</button>
-</div></div>
+<!-- Modal: Add Money (Deposit) -->
+<div id="depositModal" class="modal hidden">
+  <div class="modal-box">
+    <h3 style="margin-bottom:6px;">💳 ওয়ালেটে টাকা যোগ করুন (০% ফ্রি চার্জ)</h3>
+    <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">নিচের নম্বরে Send Money / Payment করে TrxID দিন:</p>
+    <select id="depMethod">
+      <option value="bKash Merchant">bKash Merchant (01609471814)</option>
+      <option value="Nagad Personal">Nagad Personal (01871152122)</option>
+      <option value="Rocket Personal">Rocket Personal (01607518848)</option>
+      <option value="Bangla QR Payment">Bangla QR Payment</option>
+    </select>
+    <input type="number" id="depAmt" placeholder="টাকার পরিমাণ (সর্বনিম্ন ২০৳)">
+    <input type="text" id="depTrx" placeholder="Transaction ID (TrxID) লিখুন">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <button class="btn btn-red" onclick="submitDeposit()">সাবমিট করুন</button>
+      <button class="btn btn-outline" onclick="closeModal('depositModal')">বন্ধ করুন</button>
+    </div>
+  </div>
+</div>
+<!-- Modal: Add Business -->
+<div id="bizModal" class="modal hidden">
+  <div class="modal-box">
+    <h3 style="margin-bottom:10px;">📒 নতুন ব্যবসা যোগ করুন</h3>
+    <input type="text" id="newBizName" placeholder="নতুন ব্যবসার নাম লিখুন">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <button class="btn btn-red" onclick="saveBusiness()">+ যোগ করুন</button>
+      <button class="btn btn-outline" onclick="closeModal('bizModal')">বন্ধ করুন</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Cashbox Entry -->
+<div id="cashModal" class="modal hidden">
+  <div class="modal-box">
+    <h3 id="cashModalTitle" style="margin-bottom:10px;">ক্যাশ এন্ট্রি</h3>
+    <input type="number" id="cashAmt" placeholder="টাকার পরিমাণ (৳)">
+    <input type="text" id="cashNote" placeholder="বিবরণ (যেমন: আজকের বিক্রি / দোকান ভাড়া)">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <button class="btn btn-green" onclick="saveCashTx()">সেভ করুন</button>
+      <button class="btn btn-outline" onclick="closeModal('cashModal')">বন্ধ করুন</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Change PIN -->
+<div id="changePinModal" class="modal hidden">
+  <div class="modal-box">
+    <h3 style="margin-bottom:10px;">🔑 PIN পরিবর্তন করুন</h3>
+    <input type="password" id="oldPinInp" placeholder="বর্তমান PIN দিন">
+    <input type="password" id="newPinInp" placeholder="নতুন ৪-৬ সংখ্যার PIN দিন">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <button class="btn btn-red" onclick="submitChangePin()">PIN আপডেট করুন</button>
+      <button class="btn btn-outline" onclick="closeModal('changePinModal')">বন্ধ করুন</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Forgot PIN -->
+<div id="forgotModal" class="modal hidden">
+  <div class="modal-box">
+    <h3 style="margin-bottom:6px;">🔐 PIN রিসেট রিকোয়েস্ট</h3>
+    <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">আপনার রেজিস্টার্ড মোবাইল নম্বর ও User ID দিয়ে নতুন PIN সেট করুন:</p>
+    <input type="tel" id="fpPhone" placeholder="রেজিস্টার্ড মোবাইল নম্বর">
+    <input type="text" id="fpUid" placeholder="User ID (যেমন: AK123456)">
+    <input type="password" id="fpNewPin" placeholder="নতুন ৪-৬ সংখ্যার PIN দিন">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <button class="btn btn-red" onclick="submitForgotPin()">রিকোয়েস্ট পাঠান</button>
+      <button class="btn btn-outline" onclick="closeModal('forgotModal')">বন্ধ করুন</button>
+    </div>
+  </div>
+</div>
 <script>
-let authMode = 'login';
-let currentUser = localStorage.getItem('ak_uid') || '';
-let activeBizId = null;
-let appData = null;
-let activePartyObj = null;
-let activeReportLogs = [];
-let activeCashType = 'in';
-let activeRecCat = 'taka';
+let UID = localStorage.getItem('ak_uid') || '';
+let AUTH_MODE = 'login';
+let DATA = null;
+let CUR_BIZ = null;
+let CUR_PARTY = null;
+let CUR_TX = null;
+let CASH_TYPE = 'in';
+let PACK_CAT = 'amount';
+
+window.onload = () => {
+  if (UID) loadDashboard();
+};
 
 function toggleAuthMode() {
-  authMode = authMode === 'login' ? 'register' : 'login';
-  document.getElementById('authTitle').innerText = authMode === 'login' ? 'লগইন করুন' : 'নতুন অ্যাকাউন্ট খুলুন';
-  document.getElementById('authName').style.display = authMode === 'register' ? 'block' : 'none';
-  document.getElementById('authSwitch').innerText = authMode === 'login' ? 'নতুন অ্যাকাউন্ট খুলতে এখানে ক্লিক করুন' : 'আগে থেকেই অ্যাকাউন্ট আছে? লগইন করুন';
+  AUTH_MODE = AUTH_MODE === 'login' ? 'register' : 'login';
+  document.getElementById('authName').classList.toggle('hidden', AUTH_MODE === 'login');
+  document.getElementById('authTitle').innerText = AUTH_MODE === 'login' ? 'লগইন করুন' : 'নতুন অ্যাকাউন্ট খুলুন';
+  document.getElementById('toggleAuthTxt').innerText = AUTH_MODE === 'login' ? 'নতুন অ্যাকাউন্ট খুলতে এখানে ক্লিক করুন' : 'আগেই অ্যাকাউন্ট আছে? লগইন করুন';
 }
 
 async function submitAuth() {
   const res = await fetch('/api/auth', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
-      mode: authMode,
+      mode: AUTH_MODE,
       name: document.getElementById('authName').value,
       phone: document.getElementById('authPhone').value,
       pin: document.getElementById('authPin').value
     })
   });
-  const data = await res.json();
-  if (!data.ok) return alert(data.msg);
-  localStorage.setItem('ak_uid', data.user_id);
-  currentUser = data.user_id;
-  initApp();
-}
-
-async function submitForgotPin() {
-  const res = await fetch('/api/forgot_pin', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      phone: document.getElementById('fpPhone').value,
-      user_id: document.getElementById('fpUid').value,
-      new_pin: document.getElementById('fpNewPin').value
-    })
-  });
   const d = await res.json();
-  alert(d.msg);
-  if (d.ok) {
-    document.getElementById('fpPhone').value = '';
-    document.getElementById('fpUid').value = '';
-    document.getElementById('fpNewPin').value = '';
-    closeModal('forgotPinModal');
-  }
+  if (!d.ok) return alert(d.msg);
+  UID = d.user_id;
+  localStorage.setItem('ak_uid', UID);
+  loadDashboard();
 }
 
-async function initApp() {
-  if (!currentUser) return;
-  document.getElementById('authScreen').style.display = 'none';
-  document.getElementById('mainApp').style.display = 'block';
-  await loadDashboard();
+function logoutApp() {
+  localStorage.removeItem('ak_uid');
+  location.reload();
+}
+
+function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+function switchTab(t) {
+  ['tally', 'cash', 'qr', 'recharge', 'menu'].forEach(x => {
+    document.getElementById('tab-' + x).classList.toggle('hidden', x !== t);
+    document.getElementById('nav-' + x).classList.toggle('active', x === t);
+  });
 }
 
 async function loadDashboard() {
-  const url = activeBizId ? `/api/dashboard/${currentUser}?biz_id=${activeBizId}` : `/api/dashboard/${currentUser}`;
+  const url = CUR_BIZ ? `/api/dashboard/${UID}?biz_id=${CUR_BIZ}` : `/api/dashboard/${UID}`;
   const res = await fetch(url);
-  const data = await res.json();
-  if (!data.ok) return logout();
-  appData = data;
-  activeBizId = data.active_biz;
+  const d = await res.json();
+  if (!d.ok) return logoutApp();
+  DATA = d;
+  CUR_BIZ = d.active_biz;
 
-  const curBiz = data.businesses.find(b => b.id === activeBizId);
-  document.getElementById('hdrBizName').innerText = curBiz ? curBiz.name : data.user.name;
-  document.getElementById('hdrPlan').innerText = data.user.plan;
-  document.getElementById('hdrBal').innerText = data.user.balance;
-  document.getElementById('walBal').innerText = data.user.balance + ' ৳';
-  document.getElementById('walUid').innerText = data.user.id;
-  document.getElementById('totPabo').innerText = data.total_pabo;
-  document.getElementById('totDebo').innerText = data.total_debo;
-  document.getElementById('cashBalTxt').innerText = data.cash_bal + ' ৳';
-  document.getElementById('smsBalTxt').innerText = data.user.sms_bal || 0;
-  document.getElementById('profName').innerText = data.user.name;
-  document.getElementById('profPhone').innerText = data.user.phone;
-  document.getElementById('profUid').innerText = data.user.id;
-  document.getElementById('profSms').innerText = data.user.sms_bal || 0;
-  document.getElementById('profPlan').innerText = data.user.plan;
-  document.getElementById('profExp').innerText = data.user.expiry;
-  document.getElementById('pinLockToggle').checked = (data.user.pin_lock === 1);
+  document.getElementById('authScreen').classList.add('hidden');
+  document.getElementById('appScreen').classList.remove('hidden');
 
-  if (data.sub_prices) {
-    document.getElementById('btnSubMonthly').innerText = data.sub_prices.monthly + ' ৳';
-    document.getElementById('btnSubHalf').innerText = data.sub_prices.halfyearly + ' ৳';
-    document.getElementById('btnSubYearly').innerText = data.sub_prices.yearly + ' ৳';
-  }
-  if (data.sms_prices) {
-    document.getElementById('btnSms25').innerText = '৳ ' + data.sms_prices['25'];
-    document.getElementById('btnSms100').innerText = '৳ ' + data.sms_prices['100'];
-    document.getElementById('btnSms200').innerText = '৳ ' + data.sms_prices['200'];
-    document.getElementById('btnSms350').innerText = '৳ ' + data.sms_prices['350'];
-    document.getElementById('btnSms650').innerText = '৳ ' + data.sms_prices['650'];
-  }
-  if (data.apk_url) {
-    document.getElementById('apkDownloadBtn').href = data.apk_url;
-  }
+  document.getElementById('topBal').innerText = d.user.balance;
+  document.getElementById('recBal').innerText = d.user.balance;
+  document.getElementById('recUid').innerText = d.user.id;
+  document.getElementById('topPlan').innerText = d.user.plan;
+  document.getElementById('totPabo').innerText = d.total_pabo + ' ৳';
+  document.getElementById('totDebo').innerText = d.total_debo + ' ৳';
+  document.getElementById('cashBal').innerText = d.cash_bal + ' ৳';
+
+  document.getElementById('profName').innerText = d.user.name;
+  document.getElementById('profPhone').innerText = '📞 ' + d.user.phone;
+  document.getElementById('profUid').innerText = d.user.id;
+  document.getElementById('profSms').innerText = d.user.sms_bal;
+  document.getElementById('modalSmsBal').innerText = d.user.sms_bal;
+  document.getElementById('tagadaSmsCnt').innerText = d.user.sms_bal;
+  document.getElementById('profPlan').innerText = d.user.plan;
+  document.getElementById('profExp').innerText = d.user.expiry;
+  document.getElementById('pinLockToggle').checked = !!d.user.pin_lock;
+  document.getElementById('apkLinkBtn').href = d.apk_url;
+
+  document.getElementById('pMonthly').innerText = d.sub_prices.monthly;
+  document.getElementById('pHalf').innerText = d.sub_prices.halfyearly;
+  document.getElementById('pYearly').innerText = d.sub_prices.yearly;
+  ['25','100','200','350','650'].forEach(k => document.getElementById('sp'+k).innerText = d.sms_prices[k]);
+
+  const bSel = document.getElementById('bizSelect');
+  bSel.innerHTML = d.businesses.map(b => `<option value="${b.id}" ${b.id === CUR_BIZ ? 'selected' : ''}>${b.name} ▾</option>`).join('');
 
   renderParties();
   renderCashLogs();
-  renderRecharges();
   renderPacks();
+  renderRecHistory();
+}
+function changeBiz() {
+  CUR_BIZ = parseInt(document.getElementById('bizSelect').value);
+  loadDashboard();
 }
 
-async function buySmsPack(qty) {
-  if (!verifyPinIfLocked()) return;
-  const price = appData.sms_prices ? appData.sms_prices[String(qty)] : 0;
-  if (!confirm(`ওয়ালেট থেকে ${price}৳ কেটে ${qty}টি টালি-মেসেজ কিনতে চান?`)) return;
-  const res = await fetch('/api/buy_sms', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ user_id: currentUser, qty: qty })
-  });
-  const d = await res.json();
-  alert(d.msg);
-  if (d.ok) loadDashboard();
-}
-function verifyPinIfLocked() {
-  if (appData && appData.user.pin_lock === 1) {
-    const entered = prompt("🔐 সিকিউরিটি লক চালু আছে! আপনার গোপন PIN দিন:");
-    if (entered !== appData.user.pin) {
-      alert("❌ ভুল PIN দিয়েছেন!");
+function checkPinSecurity() {
+  if (DATA && DATA.user.pin_lock) {
+    const p = prompt('🔐 নিরাপত্তা PIN দিন:');
+    if (p !== DATA.user.pin) {
+      alert('❌ ভুল PIN!');
       return false;
     }
   }
   return true;
 }
 
-async function togglePinLock() {
-  const isChecked = document.getElementById('pinLockToggle').checked;
-  await fetch('/api/security', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ user_id: currentUser, action: 'toggle_lock', pin_lock: isChecked })
+function renderParties() {
+  const q = document.getElementById('searchParty').value.toLowerCase();
+  const list = DATA.parties.filter(p => p.name.toLowerCase().includes(q) || (p.phone && p.phone.includes(q)));
+  const el = document.getElementById('partyList');
+  if (!list.length) {
+    el.innerHTML = '<p style="text-align:center; color:var(--muted); padding:20px 0; font-size:13px;">কোনো কাস্টমার বা সাপ্লায়ার নেই</p>';
+    return;
+  }
+  el.innerHTML = list.map(p => {
+    const isPabo = p.balance >= 0;
+    const bTxt = isPabo ? `পাবো ${p.balance} ৳` : `দেবো ${Math.abs(p.balance)} ৳`;
+    return `<div class="party-row" onclick="openParty(${p.id})">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div class="avatar">${p.name.slice(0,2).toUpperCase()}</div>
+        <div>
+          <div style="font-weight:700; font-size:15px;">${p.name}</div>
+          <div style="font-size:12px; color:var(--muted);">${p.phone || 'নম্বর নেই'} • ${p.type === 'customer' ? 'কাস্টমার' : 'সাপ্লায়ার'}</div>
+        </div>
+      </div>
+      <div class="${isPabo ? 'pabo' : 'debo'}" style="font-weight:700; font-size:14px;">${bTxt}</div>
+    </div>`;
+  }).join('');
+}
+
+async function saveParty() {
+  const res = await fetch('/api/add_party', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      user_id: UID,
+      biz_id: CUR_BIZ,
+      type: document.getElementById('newPartyType').value,
+      name: document.getElementById('newPartyName').value,
+      phone: document.getElementById('newPartyPhone').value
+    })
   });
+  const d = await res.json();
+  if (!d.ok) return alert(d.msg);
+  document.getElementById('newPartyName').value = '';
+  document.getElementById('newPartyPhone').value = '';
+  closeModal('addPartyModal');
   loadDashboard();
 }
 
-async function submitChangePin() {
-  const res = await fetch('/api/security', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
+async function openParty(pid) {
+  CUR_PARTY = DATA.parties.find(p => p.id === pid);
+  if (!CUR_PARTY) return;
+  document.getElementById('pmName').innerText = CUR_PARTY.name + (CUR_PARTY.phone ? ` (${CUR_PARTY.phone})` : '');
+  const isPabo = CUR_PARTY.balance >= 0;
+  document.getElementById('pmBalTxt').innerText = isPabo ? `পাবো ${CUR_PARTY.balance} ৳` : `দেবো ${Math.abs(CUR_PARTY.balance)} ৳`;
+  document.getElementById('pmBalTxt').className = isPabo ? 'pabo' : 'debo';
+
+  // ডিফল্টভাবে আজকের তারিখ সেট করা (ইউজার চাইলে ক্যালেন্ডার থেকে বদলাতে পারবে)
+  document.getElementById('txCustomDate').value = new Date().toISOString().split('T')[0];
+
+  const res = await fetch(`/api/party_history/${pid}`);
+  const d = await res.json();
+  const tbody = document.getElementById('partyTxList');
+  if (!d.logs.length) {
+    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:var(--muted);">কোনো লেনদেন নেই</td></tr>';
+  } else {
+    tbody.innerHTML = d.logs.map(l => {
+      const safeNote = (l.note || '').replace(/'/g, "\\'");
+      return `<tr style="cursor:pointer;" onclick="openEditTx(${l.id}, ${l.amount}, '${safeNote}', '${l.raw_date || ''}')">
+        <td>
+          <div style="font-size:12px; font-weight:600;">${l.date} ✏️</div>
+          <div style="font-size:11.5px; color:var(--muted);">${l.note || '-'}</div>
+        </td>
+        <td class="dilam-col">${l.type === 'dilam' ? l.amount + ' ৳' : '-'}</td>
+        <td class="pelam-col">${l.type === 'pelam' ? l.amount + ' ৳' : '-'}</td>
+      </tr>`;
+    }).join('');
+  }
+  openModal('partyModal');
+}
+async function submitPartyTx(txType) {
+  if (!checkPinSecurity()) return;
+  const amt = parseFloat(document.getElementById('txAmt').value);
+  const note = document.getElementById('txNote').value;
+  const customDate = document.getElementById('txCustomDate').value;
+  if (!amt || amt <= 0) return alert('সঠিক টাকার পরিমাণ লিখুন!');
+
+  const res = await fetch('/api/party_tx', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
-      user_id: currentUser, action: 'change_pin',
-      old_pin: document.getElementById('oldPinInp').value,
-      new_pin: document.getElementById('newPinInp').value
+      user_id: UID,
+      biz_id: CUR_BIZ,
+      party_id: CUR_PARTY.id,
+      tx_type: txType,
+      amount: amt,
+      note: note,
+      custom_date: customDate
+    })
+  });
+  const d = await res.json();
+  if (!d.ok) return alert(d.msg);
+  document.getElementById('txAmt').value = '';
+  document.getElementById('txNote').value = '';
+  await loadDashboard();
+  openParty(CUR_PARTY.id);
+}
+
+function openEditTx(txId, amt, note, rawDate) {
+  CUR_TX = txId;
+  document.getElementById('editTxAmt').value = amt;
+  document.getElementById('editTxNote').value = note;
+  document.getElementById('editTxDate').value = rawDate || new Date().toISOString().split('T')[0];
+  openModal('editTxModal');
+}
+
+async function saveEditedTx() {
+  if (!checkPinSecurity()) return;
+  const res = await fetch('/api/edit_tx', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      user_id: UID,
+      tx_id: CUR_TX,
+      action: 'edit',
+      amount: document.getElementById('editTxAmt').value,
+      note: document.getElementById('editTxNote').value,
+      date: document.getElementById('editTxDate').value
     })
   });
   const d = await res.json();
   alert(d.msg);
   if (d.ok) {
-    document.getElementById('oldPinInp').value = '';
-    document.getElementById('newPinInp').value = '';
-    closeModal('changePinModal');
-    loadDashboard();
+    closeModal('editTxModal');
+    await loadDashboard();
+    openParty(CUR_PARTY.id);
+  }
+}
+
+async function deleteEditedTx() {
+  if (!checkPinSecurity()) return;
+  if (!confirm('আপনি কি নিশ্চিতভাবে এই লেনদেনটি ডিলিট করতে চান?')) return;
+  const res = await fetch('/api/edit_tx', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ user_id: UID, tx_id: CUR_TX, action: 'delete' })
+  });
+  const d = await res.json();
+  alert(d.msg);
+  if (d.ok) {
+    closeModal('editTxModal');
+    await loadDashboard();
+    openParty(CUR_PARTY.id);
   }
 }
 
 function openTagadaModal() {
-  if (!activePartyObj) return;
-  const bal = Math.abs(activePartyObj.balance);
-  const lbl = activePartyObj.balance >= 0 ? 'বাকি' : 'অগ্রিম জমা';
-  document.getElementById('tagadaSmsLeft').innerText = appData.user.sms_bal || 0;
-  document.getElementById('tagadaPreviewBox').innerHTML = `
-    <b>${activePartyObj.name}</b> (${activePartyObj.phone || 'নম্বর নেই'})<br>
-    ${lbl}: <b style="color:#c62828;">${bal} ৳</b><br>
-    দোকান: <b>${appData.user.name}</b> (${appData.user.phone})<br>
-    লিংক: ${window.location.origin}
-  `;
+  if (!CUR_PARTY) return;
+  const bal = Math.abs(CUR_PARTY.balance);
+  const st = CUR_PARTY.balance >= 0 ? `বাকি ${bal} টাকা` : `জমা ${bal} টাকা`;
+  document.getElementById('tagadaTxt').value = `সম্মানিত ${CUR_PARTY.name}, ${DATA.user.name} (${DATA.user.phone}) থেকে বলছি। আপনার হিসাবের বর্তমান অবস্থা: ${st}। অনুগ্রহ করে দ্রুত পরিশোধ করবেন। ধন্যবাদ - AmarKhata`;
   openModal('tagadaModal');
 }
 
-async function sendTagadaSms() {
-  if (!activePartyObj) return;
-  if (!activePartyObj.phone || activePartyObj.phone.length < 11) {
-    return alert("❌ এই কাস্টমারের ১১ ডিজিটের মোবাইল নম্বর সেভ করা নেই!");
-  }
-  const bal = Math.abs(activePartyObj.balance);
-  const lbl = activePartyObj.balance >= 0 ? 'বাকি' : 'অগ্রিম';
-  const msg = `প্রিয় ${activePartyObj.name}, আপনার ${lbl} ${bal} ৳ পরিশোধ করার অনুরোধ রইলো। - ${appData.user.name} (${appData.user.phone})`;
-
-  if (!confirm(`${activePartyObj.phone} নম্বরে টালি-মেসেজ পাঠাতে চান? (১টি টালি-মেসেজ কাটা হবে)`)) return;
-
+async function sendTallySms() {
   const res = await fetch('/api/send_tally_sms', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
-      user_id: currentUser,
-      party_name: activePartyObj.name,
-      phone: activePartyObj.phone,
-      text: msg
+      user_id: UID,
+      party_name: CUR_PARTY.name,
+      phone: CUR_PARTY.phone || '',
+      text: document.getElementById('tagadaTxt').value
     })
   });
   const d = await res.json();
@@ -628,294 +737,158 @@ async function sendTagadaSms() {
   }
 }
 
-function shareTagadaText() {
-  if (!activePartyObj) return;
-  const msg = `📕 ${appData.user.name} (${appData.user.phone})\nকাস্টমার: ${activePartyObj.name}\nবকেয়া হিসাব: ${Math.abs(activePartyObj.balance)} ৳\nবিস্তারিত দেখতে ভিজিট করুন: ${window.location.origin}`;
-  if (navigator.share) {
-    navigator.share({ title: 'AmarKhata হিসাব', text: msg });
-  } else {
-    navigator.clipboard.writeText(msg);
-    alert("✅ রিপোর্ট ও তাগাদা মেসেজ কপি হয়েছে! এখন WhatsApp বা মেসেঞ্জারে পেস্ট করুন।");
-  }
+function shareTagadaWhatsapp() {
+  const txt = encodeURIComponent(document.getElementById('tagadaTxt').value);
+  window.open(`https://wa.me/{txt}`, '_blank');
 }
 
-async function openFullReport() {
-  if (!activePartyObj) return;
-  document.getElementById('repShopName').innerText = appData.user.name;
-  document.getElementById('repShopPhone').innerText = 'মোবাইল নম্বরঃ ' + appData.user.phone;
-  document.getElementById('repPartyName').innerText = activePartyObj.name;
-  document.getElementById('repPartyPhone').innerText = activePartyObj.phone || 'নম্বর নেই';
-  document.getElementById('repDateTxt').innerText = 'রিপোর্ট তৈরি: ' + new Date().toLocaleDateString('bn-BD');
+function openReportModal() { openModal('reportModal'); }
 
-  const res = await fetch(`/api/party_report/${activePartyObj.id}`);
+function downloadPartyPdf() {
+  const s = document.getElementById('repStart').value;
+  const e = document.getElementById('repEnd').value;
+  window.open(`/api/download_pdf/${CUR_PARTY.id}?start=${s}&end=${e}`, '_blank');
+}
+
+function sharePartyReport() {
+  const bTxt = CUR_PARTY.balance >= 0 ? `পাবো ${CUR_PARTY.balance} ৳` : `দেবো ${Math.abs(CUR_PARTY.balance)} ৳`;
+  const txt = encodeURIComponent(`📕 ${DATA.user.name} - হিসাব রিপোর্ট\nকাস্টমার: ${CUR_PARTY.name}\nবর্তমান ব্যালেন্স: ${bTxt}\n(AmarKhata অ্যাপ থেকে তৈরি)`);
+  window.open(`https://wa.me/{txt}`, '_blank');
+}
+function renderCashLogs() {
+  const el = document.getElementById('cashLogs');
+  if (!DATA.cash_logs.length) {
+    el.innerHTML = '<p style="text-align:center; color:var(--muted); font-size:13px;">কোনো ক্যাশ লেনদেন নেই</p>';
+    return;
+  }
+  el.innerHTML = DATA.cash_logs.map(l => `<div class="party-row" style="cursor:default;">
+    <div>
+      <div style="font-weight:600; font-size:14px;">${l.note || (l.type === 'in' ? 'ক্যাশ ইন' : 'ক্যাশ আউট')}</div>
+      <div style="font-size:11.5px; color:var(--muted);">${l.date}</div>
+    </div>
+    <div class="${l.type === 'in' ? 'debo' : 'pabo'}" style="font-weight:700;">${l.type === 'in' ? '+' : '-'}${l.amount} ৳</div>
+  </div>`).join('');
+}
+
+function openCashModal(t) {
+  CASH_TYPE = t;
+  document.getElementById('cashModalTitle').innerText = t === 'in' ? '+ ক্যাশ ইন (বেচা / জমা)' : '- ক্যাশ আউট (খরচ)';
+  openModal('cashModal');
+}
+
+async function saveCashTx() {
+  const res = await fetch('/api/cash_tx', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      user_id: UID,
+      biz_id: CUR_BIZ,
+      tx_type: CASH_TYPE,
+      amount: document.getElementById('cashAmt').value,
+      note: document.getElementById('cashNote').value
+    })
+  });
   const d = await res.json();
-  activeReportLogs = d.logs || [];
-  renderReportTable(activeReportLogs);
-  openModal('reportModal');
+  if (!d.ok) return alert(d.msg);
+  document.getElementById('cashAmt').value = '';
+  document.getElementById('cashNote').value = '';
+  closeModal('cashModal');
+  loadDashboard();
 }
 
-function filterReportDays(days) {
-  if (!activeReportLogs || activeReportLogs.length === 0) return;
-  if (days === 0) {
-    document.getElementById('repDateTxt').innerText = 'রিপোর্ট: সর্বমোট লেনদেন';
-    renderReportTable(activeReportLogs);
-  } else {
-    document.getElementById('repDateTxt').innerText = `রিপোর্ট: সর্বশেষ ${days}টি লেনদেন`;
-    renderReportTable(activeReportLogs.slice(-days));
-  }
+async function saveBusiness() {
+  const res = await fetch('/api/add_business', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ user_id: UID, biz_name: document.getElementById('newBizName').value })
+  });
+  const d = await res.json();
+  if (!d.ok) return alert(d.msg);
+  document.getElementById('newBizName').value = '';
+  closeModal('bizModal');
+  loadDashboard();
 }
 
-function renderReportTable(logs) {
-  let totD = 0, totP = 0, runningBal = 0;
-  document.getElementById('repTableBody').innerHTML = logs.map(l => {
-    if (l.type === 'dilam') {
-      totD += l.amount;
-      runningBal += l.amount;
-    } else {
-      totP += l.amount;
-      runningBal -= l.amount;
-    }
-    const badgeColor = runningBal > 0 ? '#c62828' : (runningBal < 0 ? '#2e7d32' : '#555');
-    const badgeBg = runningBal > 0 ? '#ffebee' : (runningBal < 0 ? '#e8f5e9' : '#f3f4f6');
-    const badgeTxt = runningBal >= 0 ? 'পাবো ' + runningBal : 'দেবো ' + Math.abs(runningBal);
+function syncOpPill() { renderPacks(); }
 
-    return `<tr style="border-bottom:1px solid #f0f0f0;">
-      <td style="padding:10px 8px; vertical-align:top;">
-        <div style="color:#333; font-size:11.5px;">${l.date}</div>
-        <span style="display:inline-block; margin-top:4px; padding:2px 8px; border-radius:12px; font-size:10.5px; font-weight:700; background:${badgeBg}; color:${badgeColor};">${badgeTxt}</span>
-      </td>
-      <td style="padding:10px 8px; vertical-align:middle; color:#333;">${l.note || ''}</td>
-      <td style="padding:10px 8px; text-align:right; vertical-align:middle; background:#fdf2f4; color:#c62828; font-weight:600;">${l.type === 'dilam' ? l.amount : ''}</td>
-      <td style="padding:10px 8px; text-align:right; vertical-align:middle; background:#f2fbf6; color:#2e7d32; font-weight:600;">${l.type === 'pelam' ? l.amount : ''}</td>
-    </tr>`;
-  }).join('');
-
-  document.getElementById('repTotDilam').innerText = totD;
-  document.getElementById('repTotPelam').innerText = totP;
-
-  const netBal = totD - totP;
-  if (netBal >= 0) {
-    document.getElementById('repBalDilam').innerText = netBal;
-    document.getElementById('repBalPelam').innerText = '';
-  } else {
-    document.getElementById('repBalDilam').innerText = '';
-    document.getElementById('repBalPelam').innerText = Math.abs(netBal);
-  }
-}
-
-function downloadReportPDF() {
-  if (!activePartyObj) return;
-  const s = document.getElementById('repStartDate').value;
-  const e = document.getElementById('repEndDate').value;
-  window.location.href = `${window.location.origin}/api/download_pdf/${activePartyObj.id}?start=${s}&end=${e}`;
-}
-function autoDetectOp() {
-  const num = document.getElementById('recNum').value;
-  if (num.startsWith('018')) document.getElementById('recOp').value = 'Robi';
-  else if (num.startsWith('016')) document.getElementById('recOp').value = 'Airtel';
-  else if (num.startsWith('017') || num.startsWith('013')) document.getElementById('recOp').value = 'Grameenphone';
-  else if (num.startsWith('019') || num.startsWith('014')) document.getElementById('recOp').value = 'Banglalink';
-  else if (num.startsWith('015')) document.getElementById('recOp').value = 'Teletalk';
-  renderPacks();
-}
-
-function switchRecTab(cat, el) {
-  activeRecCat = cat;
-  document.querySelectorAll('.rtab').forEach(t => t.classList.remove('active'));
+function setPackCat(cat, el) {
+  PACK_CAT = cat;
+  document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
   el.classList.add('active');
-  if (cat === 'taka') {
-    document.getElementById('takaTabBox').style.display = 'block';
-    document.getElementById('packsTabBox').style.display = 'none';
-  } else {
-    document.getElementById('takaTabBox').style.display = 'none';
-    document.getElementById('packsTabBox').style.display = 'block';
-    renderPacks();
-  }
+  document.getElementById('directAmountBox').classList.toggle('hidden', cat !== 'amount');
+  document.getElementById('packListBox').classList.toggle('hidden', cat === 'amount');
+  if (cat !== 'amount') renderPacks();
 }
 
 function renderPacks() {
-  if (!appData || activeRecCat === 'taka') return;
+  if (!DATA) return;
   const op = document.getElementById('recOp').value;
-  const filtered = appData.packs.filter(p => p.op === op && p.cat === activeRecCat);
-  document.getElementById('packsContainer').innerHTML = filtered.map(p => `
-    <div class="pack-card">
-      <div>
-        <div style="font-weight:700; font-size:13px;">${p.title}</div>
-        <div style="font-size:11px; color:#666; margin-top:3px;">🕒 ${p.val}</div>
-      </div>
-      <button class="pack-price-pill" onclick="submitRecharge(${p.price}, '${p.title}')">৳ ${p.price}</button>
+  const list = DATA.packs.filter(p => p.op === op && p.cat === PACK_CAT);
+  const el = document.getElementById('packList');
+  if (!list.length) {
+    el.innerHTML = '<p style="text-align:center; color:var(--muted); font-size:13px; padding:12px 0;">এই ক্যাটাগরিতে কোনো অফার নেই</p>';
+    return;
+  }
+  el.innerHTML = list.map(p => `<div class="pack-card">
+    <div>
+      <div style="font-weight:700; font-size:14px;">${p.title}</div>
+      <div style="font-size:12px; color:var(--muted);">🕒 মেয়াদ: ${p.val}</div>
     </div>
-  `).join('') || '<p style="text-align:center; color:#888; padding:14px; font-size:12px;">এই অপারেটরে এখনো কোনো অফার যোগ করা হয়নি।</p>';
+    <div class="price-tag" onclick="buyPack(${p.price}, '${p.title.replace(/'/g, "\\'")}')">৳ ${p.price}</div>
+  </div>`).join('');
 }
 
-function renderParties() {
-  const q = document.getElementById('searchInp').value.toLowerCase();
-  const list = appData.parties.filter(p => p.name.toLowerCase().includes(q) || p.phone.includes(q));
-  document.getElementById('partyCountTxt').innerText = `কাস্টমার / সাপ্লায়ার (${list.length} জন)`;
-  document.getElementById('partyList').innerHTML = list.map(p => {
-    const color = p.balance > 0 ? '#c62828' : (p.balance < 0 ? '#2e7d32' : '#666');
-    const lbl = p.balance > 0 ? 'পাবো' : (p.balance < 0 ? 'দেবো' : 'সমান');
-    return `<div class="party-card" onclick="openTxModal(${p.id})">
-      <div style="display:flex; align-items:center;">
-        <div class="avatar">${p.name.substring(0,2).toUpperCase()}</div>
-        <div><b>${p.name}</b><br><small style="color:#777;">${p.phone || p.type}</small></div>
-      </div>
-      <div style="text-align:right; color:${color};"><b>${Math.abs(p.balance)} ৳</b><br><small>${lbl}</small></div>
-    </div>`;
-  }).join('') || '<p style="text-align:center; color:#888; padding:20px;">কোনো হিসাব নেই। নিচের বাটনে চাপ দিয়ে যোগ করুন।</p>';
+async function submitDirectRecharge() {
+  const amt = parseInt(document.getElementById('recAmt').value);
+  await sendRechargeReq(amt, 'Direct Amount Recharge');
 }
 
-function renderCashLogs() {
-  document.getElementById('cashLogsList').innerHTML = appData.cash_logs.map(l => `
-    <div class="party-card">
-      <div><b>${l.note || (l.type === 'in' ? 'ক্যাশ ইন' : 'ক্যাশ আউট')}</b><br><small style="color:#777;">${l.date}</small></div>
-      <div style="font-weight:700; color:${l.type === 'in' ? '#2e7d32' : '#c62828'};">${l.type === 'in' ? '+' : '-'}${l.amount} ৳</div>
-    </div>`).join('');
+async function buyPack(price, title) {
+  if (!confirm(`আপনি কি ${price} টাকায় "${title}" অফারটি কিনতে চান?`)) return;
+  await sendRechargeReq(price, title);
 }
 
-function renderRecharges() {
-  document.getElementById('rechargeList').innerHTML = appData.recharges.map(r => {
-    const cls = r.status === 'Success' ? 'badge-succ' : (r.status === 'Cancelled' ? 'badge-canc' : 'badge-proc');
-    return `<div class="party-card">
-      <div><b>${r.op} - ${r.num}</b><br><small style="color:#555;">${r.pack}</small><br><small style="color:#888;">${r.date}</small></div>
-      <div style="text-align:right;"><b>${r.amt} ৳</b><br><span class="${cls}">${r.status}</span></div>
-    </div>`;
-  }).join('');
-}
-
-function switchPage(pageId, el) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.getElementById(pageId).classList.add('active');
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  if (el) el.classList.add('active');
-}
-
-function openModal(id) { document.getElementById(id).style.display = 'flex'; }
-function openAddPartyModal() { openModal('addPartyModal'); }
-function closeModal(id) { document.getElementById(id).style.display = 'none'; }
-async function saveParty() {
-  const res = await fetch('/api/add_party', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
+async function sendRechargeReq(amt, packTitle) {
+  const res = await fetch('/api/recharge', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
-      user_id: currentUser, biz_id: activeBizId,
-      type: document.getElementById('pType').value,
-      name: document.getElementById('pName').value,
-      phone: document.getElementById('pPhone').value
+      user_id: UID,
+      operator: document.getElementById('recOp').value,
+      number: document.getElementById('recPhone').value,
+      amount: amt,
+      pack_title: packTitle
     })
-  });
-  const d = await res.json();
-  if (!d.ok) return alert(d.msg);
-  document.getElementById('pName').value = '';
-  document.getElementById('pPhone').value = '';
-  closeModal('addPartyModal');
-  loadDashboard();
-}
-
-async function openTxModal(pid) {
-  const p = appData.parties.find(x => x.id === pid);
-  if (!p) return;
-  activePartyObj = p;
-  document.getElementById('txPartyTitle').innerText = p.name;
-  document.getElementById('txPartyBal').innerText = `বর্তমান ব্যালেন্স: ${p.balance} ৳`;
-  openModal('txModal');
-  const res = await fetch(`/api/party_history/${pid}`);
-  const d = await res.json();
-  document.getElementById('partyHistoryBox').innerHTML = d.logs.map(l => `
-    <div style="border-bottom:1px solid #eee; padding:6px 0; display:flex; justify-content:space-between; align-items:center;">
-      <div>
-        <span>${l.note || (l.type==='dilam'?'দিলাম':'পেলাম')}</span><br>
-        <small style="color:#888;">${l.date}</small>
-      </div>
-      <div style="text-align:right;">
-        <b style="color:${l.type==='dilam'?'#c62828':'#2e7d32'};">${l.amount} ৳</b><br>
-        <span style="color:#1565c0; cursor:pointer; font-size:11px; margin-right:6px;" onclick="editTxItem(${l.id}, ${l.amount}, '${(l.note||'').replace(/'/g, '')}', '${l.date}')">✏️ Edit</span>
-        <span style="color:#c62828; cursor:pointer; font-size:11px;" onclick="deleteTxItem(${l.id})">🗑️ Del</span>
-      </div>
-    </div>`).join('');
-}
-
-async function editTxItem(txId, oldAmt, oldNote, oldDate) {
-  if (!verifyPinIfLocked()) return;
-  const newAmt = prompt("নতুন টাকার পরিমাণ লিখুন:", oldAmt);
-  if (newAmt === null) return;
-  const newNote = prompt("নতুন বিবরণ লিখুন:", oldNote);
-  if (newNote === null) return;
-  const newDate = prompt("তারিখ পরিবর্তন করুন (যেমন: 02 Dec, 10:30 AM):", oldDate);
-  if (newDate === null) return;
-  const res = await fetch('/api/edit_tx', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ user_id: currentUser, tx_id: txId, action: 'edit', amount: newAmt, note: newNote, date: newDate })
   });
   const d = await res.json();
   alert(d.msg);
   if (d.ok) {
-    await loadDashboard();
-    openTxModal(activePartyObj.id);
+    document.getElementById('recAmt').value = '';
+    loadDashboard();
   }
 }
 
-async function deleteTxItem(txId) {
-  if (!verifyPinIfLocked()) return;
-  if (!confirm("আপনি কি নিশ্চিত এই লেনদেনটি ডিলিট করতে চান?")) return;
-  const res = await fetch('/api/edit_tx', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ user_id: currentUser, tx_id: txId, action: 'delete' })
-  });
-  const d = await res.json();
-  alert(d.msg);
-  if (d.ok) {
-    await loadDashboard();
-    openTxModal(activePartyObj.id);
+function renderRecHistory() {
+  const el = document.getElementById('recHistory');
+  if (!DATA.recharges.length) {
+    el.innerHTML = '<p style="text-align:center; color:var(--muted); font-size:13px;">কোনো রিচার্জ হিস্ট্রি নেই</p>';
+    return;
   }
-}
-
-async function savePartyTx(txType) {
-  if (!activePartyObj || !verifyPinIfLocked()) return;
-  const res = await fetch('/api/party_tx', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      user_id: currentUser, biz_id: activeBizId, party_id: activePartyObj.id,
-      tx_type: txType,
-      amount: document.getElementById('txAmt').value,
-      note: document.getElementById('txNote').value
-    })
-  });
-  const d = await res.json();
-  if (!d.ok) return alert(d.msg);
-  document.getElementById('txAmt').value = '';
-  document.getElementById('txNote').value = '';
-  closeModal('txModal');
-  loadDashboard();
-}
-
-function openDepositModal(defaultMethod) {
-  document.getElementById('depMethod').value = defaultMethod;
-  updateDepositInfo();
-  openModal('depositModal');
-}
-
-function updateDepositInfo() {
-  const m = document.getElementById('depMethod').value;
-  const infoMap = {
-    "bKash Merchant": "bKash Merchant (Payment): 01609471814",
-    "Nagad Personal": "Nagad Personal (Send Money): 01871152122",
-    "Rocket Personal": "Rocket Personal (Send Money): 01607518848 (+6)",
-    "Bangla QR": "Bangla QR (SHYKAT PHARMACY) স্ক্যান করে পেমেন্ট করুন"
-  };
-  document.getElementById('depNumberBox').innerText = infoMap[m];
-  calcFee();
-}
-
-function calcFee() {
-  const amt = parseFloat(document.getElementById('depAmt').value || 0);
-  document.getElementById('depCalcTxt').innerText = amt > 0 ? `চার্জ: ০৳ (ফ্রি) | সর্বমোট পাঠাতে হবে: ${amt}৳` : '';
+  el.innerHTML = DATA.recharges.map(r => `<div class="party-row" style="cursor:default;">
+    <div>
+      <div style="font-weight:700; font-size:13.5px;">${r.op} - ${r.num} (${r.amt} ৳)</div>
+      <div style="font-size:11.5px; color:var(--muted);">${r.pack} • ${r.date}</div>
+    </div>
+    <span class="plan-badge" style="background:${r.status==='Success'?'#dcfce7':(r.status==='Cancelled'?'#fee2e2':'#fef3c7')}; color:${r.status==='Success'?'#15803d':(r.status==='Cancelled'?'#b91c1c':'#b45309')};">${r.status}</span>
+  </div>`).join('');
 }
 
 async function submitDeposit() {
   const res = await fetch('/api/deposit', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
-      user_id: currentUser,
+      user_id: UID,
       method: document.getElementById('depMethod').value,
       amount: document.getElementById('depAmt').value,
       trx_id: document.getElementById('depTrx').value
@@ -930,100 +903,73 @@ async function submitDeposit() {
   }
 }
 
-async function submitRecharge(packPrice, packTitle) {
-  const num = document.getElementById('recNum').value.trim();
-  const amt = packPrice !== null ? packPrice : document.getElementById('recAmt').value;
-  if (num.length !== 11) return alert("❌ আগে উপরে ১১ ডিজিটের মোবাইল নম্বর লিখুন!");
-  if (!verifyPinIfLocked()) return;
-  if (!confirm(`${num} নম্বরে ${amt}৳ (${packTitle}) রিচার্জ করতে চান?`)) return;
-
-  const res = await fetch('/api/recharge', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      user_id: currentUser,
-      operator: document.getElementById('recOp').value,
-      number: num,
-      amount: amt,
-      pack_title: packTitle
-    })
-  });
-  const d = await res.json();
-  alert(d.msg);
-  if (d.ok) {
-    document.getElementById('recAmt').value = '';
-    loadDashboard();
-  }
-}
-
 async function buySub(tier) {
-  if (!verifyPinIfLocked()) return;
-  if (!confirm("আপনার ওয়ালেট ব্যালেন্স থেকে টাকা কেটে সাবস্ক্রিপশন ও ফ্রি SMS চালু করা হবে। নিশ্চিত?")) return;
+  if (!confirm('আপনি কি এই Gold সাবস্ক্রিপশন প্যাকটি কিনতে চান?')) return;
   const res = await fetch('/api/buy_sub', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ user_id: currentUser, tier: tier })
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ user_id: UID, tier: tier })
   });
   const d = await res.json();
   alert(d.msg);
   if (d.ok) loadDashboard();
 }
 
-function openBizModal() {
-  document.getElementById('bizListBox').innerHTML = appData.businesses.map(b => `
-    <div class="party-card" onclick="selectBiz(${b.id})">
-      <b>${b.name}</b>
-      <span>${b.id === activeBizId ? '✅' : '➔'}</span>
-    </div>`).join('');
-  openModal('bizModal');
-}
-
-function selectBiz(bid) {
-  activeBizId = bid;
-  closeModal('bizModal');
-  loadDashboard();
-}
-
-async function addBusiness() {
-  const res = await fetch('/api/add_business', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ user_id: currentUser, biz_name: document.getElementById('newBizName').value })
+async function buySms(qty) {
+  if (!confirm(`আপনি কি ${qty}টি টালি-মেসেজ কিনতে চান?`)) return;
+  const res = await fetch('/api/buy_sms', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ user_id: UID, qty: qty })
   });
   const d = await res.json();
-  if (!d.ok) return alert(d.msg);
-  document.getElementById('newBizName').value = '';
-  closeModal('bizModal');
+  alert(d.msg);
+  if (d.ok) loadDashboard();
+}
+
+async function togglePinLock() {
+  await fetch('/api/security', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      user_id: UID,
+      action: 'toggle_lock',
+      pin_lock: document.getElementById('pinLockToggle').checked
+    })
+  });
   loadDashboard();
 }
 
-function openCashModal(t) {
-  activeCashType = t;
-  document.getElementById('cashModalTitle').innerText = t === 'in' ? '+ ক্যাশ ইন' : '- ক্যাশ আউট';
-  openModal('cashModal');
-}
-
-async function saveCashTx() {
-  if (!verifyPinIfLocked()) return;
-  const res = await fetch('/api/cash_tx', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
+async function submitChangePin() {
+  const res = await fetch('/api/security', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
-      user_id: currentUser, biz_id: activeBizId, tx_type: activeCashType,
-      amount: document.getElementById('cashAmt').value,
-      note: document.getElementById('cashNote').value
+      user_id: UID,
+      action: 'change_pin',
+      old_pin: document.getElementById('oldPinInp').value,
+      new_pin: document.getElementById('newPinInp').value
     })
   });
   const d = await res.json();
-  if (!d.ok) return alert(d.msg);
-  document.getElementById('cashAmt').value = '';
-  document.getElementById('cashNote').value = '';
-  closeModal('cashModal');
-  loadDashboard();
+  alert(d.msg);
+  if (d.ok) closeModal('changePinModal');
 }
 
-function logout() {
-  localStorage.removeItem('ak_uid');
-  location.reload();
+async function submitForgotPin() {
+  const res = await fetch('/api/forgot_pin', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      phone: document.getElementById('fpPhone').value,
+      user_id: document.getElementById('fpUid').value,
+      new_pin: document.getElementById('fpNewPin').value
+    })
+  });
+  const d = await res.json();
+  alert(d.msg);
+  if (d.ok) closeModal('forgotModal');
 }
-
-if (currentUser) initApp();
 </script>
 </body>
 </html>
