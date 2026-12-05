@@ -124,7 +124,6 @@ if c.fetchone()[0] == 0:
         ("Airtel", "bundle", "৫ জিবি + ১৫০ মিনিট 5 GB + 150 Minutes", "৭ দিন", 149),
         ("Airtel", "internet", "২ জিবি 2 GB", "২৪ ঘণ্টা", 59),
         ("Airtel", "internet", "১ জিবি 1 GB", "৭ দিন", 98),
-        ("Airtel", "minute", "২৫ মিনিট 25 Minutes", "২৪ ঘণ্টা", 19),
         ("Airtel", "minute", "৪৫ মিনিট 45 Minutes", "৪৮ ঘণ্টা", 29),
         ("Airtel", "callrate", "1 Poisa/Second (1 second pulse)", "৩ দিন", 38),
         ("Robi", "bundle", "১.৫ জিবি + ১০০ মিনিট 1.5GB+100Min", "৭ দিন", 107),
@@ -132,7 +131,6 @@ if c.fetchone()[0] == 0:
         ("Robi", "bundle", "৬ জিবি + ১০০ মিনিট 6GB+100 Minutes", "৭ দিন", 179),
         ("Robi", "internet", "৩ জিবি 3GB, 72 Hours", "৭২ ঘণ্টা", 98),
         ("Robi", "internet", "৪ জিবি 4 GB", "৭ দিন", 148),
-        ("Robi", "minute", "২২ মিনিট 22 Minutes", "২৪ ঘণ্টা", 19),
         ("Robi", "minute", "৪৫ মিনিট 45 Minutes", "২৪ ঘণ্টা", 29),
         ("Robi", "callrate", "1 Poisa/Second (1 second pulse)", "৩ দিন", 38),
         ("Robi", "callrate", "৯৯.০ পয়সা/মিনিট 99 Poisha/Minute", "৩ দিন", 44),
@@ -359,6 +357,28 @@ def api_dashboard(uid):
         "sms_prices": get_sms_prices(),
         "apk_url": get_setting("apk_url", DEFAULT_APP_URL)
     })
+
+@app.route('/api/edit_party', methods=['POST'])
+def api_edit_party():
+    d = request.json
+    uid = d.get("user_id")
+    pid = d.get("party_id")
+    action = d.get("action")
+    if action == "delete":
+        c.execute("DELETE FROM transactions WHERE party_id = ? AND user_id = ?", (pid, uid))
+        c.execute("DELETE FROM parties WHERE id = ? AND user_id = ?", (pid, uid))
+        conn.commit()
+        return jsonify({"ok": True, "msg": "কাস্টমার/সাপ্লায়ার ডিলিট করা হয়েছে!"})
+    elif action == "edit":
+        name = d.get("name", "").strip()
+        phone = d.get("phone", "").strip()
+        ptype = d.get("type", "customer")
+        if not name:
+            return jsonify({"ok": False, "msg": "নাম লিখুন!"})
+        c.execute("UPDATE parties SET name = ?, phone = ?, type = ? WHERE id = ? AND user_id = ?", (name, phone, ptype, pid, uid))
+        conn.commit()
+        return jsonify({"ok": True, "msg": "প্রোফাইল সফলভাবে আপডেট হয়েছে!"})
+    return jsonify({"ok": False, "msg": "Invalid action"})
 @app.route('/api/buy_sms', methods=['POST'])
 def api_buy_sms():
     d = request.json
@@ -576,7 +596,9 @@ def api_party_tx():
 def api_party_history(pid):
     c.execute("SELECT id, tx_type, amount, note, created_at, COALESCE(raw_date, '') FROM transactions WHERE party_id = ? ORDER BY id DESC LIMIT 50", (pid,))
     logs = [{"id": r[0], "type": r[1], "amount": r[2], "note": r[3], "date": r[4], "raw_date": r[5]} for r in c.fetchall()]
-    return jsonify({"ok": True, "logs": logs})
+    tot_dilam = sum(x["amount"] for x in logs if x["type"] == "dilam")
+    tot_pelam = sum(x["amount"] for x in logs if x["type"] == "pelam")
+    return jsonify({"ok": True, "logs": logs, "tot_dilam": tot_dilam, "tot_pelam": tot_pelam})
 
 @app.route('/api/edit_tx', methods=['POST'])
 def api_edit_tx():
@@ -677,8 +699,8 @@ def api_recharge():
     amt = int(d.get("amount", 0))
     pack_title = d.get("pack_title", "Direct Amount Recharge")
 
-    if len(num) != 11 or not num.isdigit() or amt < 10:
-        return jsonify({"ok": False, "msg": "১১ ডিজিটের সঠিক মোবাইল নম্বর ও সর্বনিম্ন ১০ টাকা দিন!"})
+    if len(num) != 11 or not num.isdigit() or amt < 20:
+        return jsonify({"ok": False, "msg": "১১ ডিজিটের সঠিক মোবাইল নম্বর ও সর্বনিম্ন ২০ টাকা দিন!"})
 
     bal = get_user_bal(uid)
     if bal < amt:
