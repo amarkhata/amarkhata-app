@@ -85,14 +85,11 @@
 <!-- Main App Container (Clean Top Bar without Duplicate AmarKhata Header) -->
 <div id="appScreen" class="hidden">
   <div class="biz-bar">
-    <div style="display:flex; align-items:center; gap:6px;">
-      <select id="bizSelect" class="biz-select" style="margin:0; padding:0;" onchange="changeBiz()"></select>
-      <span id="topPlan" class="plan-badge">Free</span>
+    <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:0;">
+      <select id="bizSelect" class="biz-select" style="margin:0; padding:0; max-width:170px; text-overflow:ellipsis;" onchange="changeBiz()"></select>
+      <span id="topPlan" class="plan-badge" style="white-space:nowrap;">Free</span>
     </div>
-    <div style="display:flex; align-items:center; gap:6px;">
-      <button style="background:#f1f5f9; border:1px solid var(--border); padding:6px 10px; border-radius:16px; font-size:12px; font-weight:700;" onclick="openModal('bizModal')">+ ব্যবসা</button>
-      <div class="bal-pill" onclick="openModal('depositModal')">💳 <span id="topBal">0</span> ৳</div>
-    </div>
+    <div class="bal-pill" style="white-space:nowrap;" onclick="openModal('depositModal')">💳 <span id="topBal">0</span> ৳</div>
   </div>
 
   <!-- Tab 1: Tally Home -->
@@ -105,15 +102,15 @@
       <div style="font-size:26px;">📲</div>
     </div>
 
-    <!-- ShykatMart.com & DiamondShopBD.com Promotion Cards -->
+    <!-- ShykatMart.com & DiamondShopBD.com Elegant Promotion Cards -->
     <div class="promo-grid">
-      <a href="https://ShykatMart.com" target="_blank" class="promo-card" style="background:linear-gradient(135deg,#0f172a,#1e293b);">
-        <div style="font-size:13px; font-weight:800; color:#38bdf8;">🛍 ShykatMart.com</div>
-        <div style="font-size:11px; color:#e2e8f0; margin-top:4px;">সেরা দামে গ্যাজেট ও ফ্যাশন পণ্য কিনুন ➔</div>
+      <a href="https://shykatmart.com" target="_blank" class="promo-card" style="background:linear-gradient(135deg,#f0f9ff,#e0f2fe); border:1px solid #bae6fd; box-shadow:0 2px 6px rgba(2,132,199,0.08);">
+        <div style="font-size:13px; font-weight:800; color:#0369a1;">🛍 ShykatMart.com</div>
+        <div style="font-size:11px; color:#334155; margin-top:4px; line-height:1.35;">সেরা দামে গ্যাজেট ও ফ্যাশন পণ্য কিনুন ➔</div>
       </a>
-      <a href="https://DiamondShopBD.com" target="_blank" class="promo-card" style="background:linear-gradient(135deg,#1e1b4b,#312e81);">
-        <div style="font-size:13px; font-weight:800; color:#facc15;">💎 DiamondShopBD</div>
-        <div style="font-size:11px; color:#e2e8f0; margin-top:4px;">ফ্রি ফায়ার, পাবজি ও গেম টপআপ ২৪/৭ ➔</div>
+      <a href="https://diamondshopbd.com" target="_blank" class="promo-card" style="background:linear-gradient(135deg,#fffbeb,#fef3c7); border:1px solid #fde68a; box-shadow:0 2px 6px rgba(180,83,9,0.08);">
+        <div style="font-size:13px; font-weight:800; color:#b45309;">💎 DiamondShopBD</div>
+        <div style="font-size:11px; color:#334155; margin-top:4px; line-height:1.35;">ফ্রি ফায়ার, পাবজি ও গেম টপআপ ২৪/৭ ➔</div>
       </a>
     </div>
 
@@ -610,7 +607,7 @@ async function loadDashboard() {
   ['25','100','200','350','650'].forEach(k => document.getElementById('sp'+k).innerText = d.sms_prices[k]);
 
   const bSel = document.getElementById('bizSelect');
-  bSel.innerHTML = d.businesses.map(b => `<option value="${b.id}" ${b.id === CUR_BIZ ? 'selected' : ''}>${b.name} ▾</option>`).join('');
+  bSel.innerHTML = d.businesses.map(b => `<option value="${b.id}" ${b.id === CUR_BIZ ? 'selected' : ''}>${b.name} ▾</option>`).join('') + `<option value="add_new">+ নতুন ব্যবসা যোগ করুন</option>`;
 
   renderParties();
   renderCashLogs();
@@ -618,7 +615,13 @@ async function loadDashboard() {
   renderRecHistory();
 }
 function changeBiz() {
-  CUR_BIZ = parseInt(document.getElementById('bizSelect').value);
+  const val = document.getElementById('bizSelect').value;
+  if (val === 'add_new') {
+    document.getElementById('bizSelect').value = CUR_BIZ;
+    openModal('bizModal');
+    return;
+  }
+  CUR_BIZ = parseInt(val);
   loadDashboard();
 }
 
