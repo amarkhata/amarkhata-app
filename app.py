@@ -9,11 +9,12 @@ from reportlab.pdfgen import canvas
 BOT_TOKEN = "9055363036:AAHzyXReSU0LdRArCizYtx9LphFUdc-rUiQ"
 ADMIN_ID = 7086003511
 DEFAULT_APP_URL = "https://amarkhata-app.onrender.com"
+DB_PATH = os.environ.get("DB_PATH", "amarkhata.db")
 
 bot = telebot.TeleBot(BOT_TOKEN)
 app = Flask(__name__)
 
-conn = sqlite3.connect('amarkhata.db', check_same_thread=False)
+conn = sqlite3.connect(DB_PATH, check_same_thread=False)
 c = conn.cursor()
 
 c.execute('''CREATE TABLE IF NOT EXISTS users (
@@ -74,7 +75,8 @@ c.execute('''CREATE TABLE IF NOT EXISTS recharge_packs (
     category TEXT,
     title TEXT,
     validity TEXT,
-    price INTEGER
+    price INTEGER,
+    sort_order INTEGER DEFAULT 999
 )''')
 
 c.execute('''CREATE TABLE IF NOT EXISTS recharges (
@@ -109,8 +111,8 @@ for col_sql in [
     "ALTER TABLE users ADD COLUMN sms_bal INTEGER DEFAULT 0",
     "ALTER TABLE recharges ADD COLUMN pack_title TEXT DEFAULT 'Direct Recharge'",
     "ALTER TABLE recharges ADD COLUMN order_date TEXT DEFAULT ''",
-    "ALTER TABLE transactions ADD COLUMN raw_date TEXT DEFAULT ''"
-    "ALTER TABLE recharge_packs ADD COLUMN sort_order INTEGER DEFAULT 999",
+    "ALTER TABLE transactions ADD COLUMN raw_date TEXT DEFAULT ''",
+    "ALTER TABLE recharge_packs ADD COLUMN sort_order INTEGER DEFAULT 999"
 ]:
     try:
         c.execute(col_sql)
@@ -176,6 +178,23 @@ def get_sms_prices():
         "650": int(get_setting("sms_650", "350"))
     }
 
+LAST_TG_SYNC = 0
+def trigger_cloud_sync(reason="Auto Sync"):
+    global LAST_TG_SYNC
+    now_t = int(time.time())
+    if now_t - LAST_TG_SYNC < 60:
+        return
+    LAST_TG_SYNC = now_t
+    def _send():
+        try:
+            conn.commit()
+            if os.path.exists(DB_PATH):
+                with open(DB_PATH, 'rb') as f:
+                    bot.send_document(ADMIN_ID, f, caption=f"☁️ **Cloud DB Backup ({reason})**\n⚠️ GitHub আপডেট করার পর ডাটা ফিরে পেতে এই ফাইলটি বটে ফরওয়ার্ড/সেন্ড করলেই সব ডাটা অটো রিস্টোর হবে!", parse_mode="Markdown")
+        except Exception:
+            pass
+    threading.Thread(target=_send, daemon=True).start()
+
 def silent_10min_checkpoint():
     while True:
         time.sleep(600)
@@ -188,12 +207,7 @@ def auto_backup_loop():
     while True:
         time.sleep(86400)
         if get_setting("auto_backup", "on") == "on":
-            try:
-                if os.path.exists('amarkhata.db'):
-                    with open('amarkhata.db', 'rb') as f:
-                        bot.send_document(ADMIN_ID, f, caption="🔄 **Daily Auto AmarKhata Backup (24h)**", parse_mode="Markdown")
-            except Exception:
-                pass
+            trigger_cloud_sync("24h Daily Backup")
 
 def gen_uid():
     while True:
@@ -244,6 +258,7 @@ def api_auth():
         c.execute("INSERT INTO users (user_id, name, phone, pin, balance, plan, plan_expiry, pin_lock, sms_bal, created_at) VALUES (?, ?, ?, ?, 0, 'Free', 0, 0, 0, ?)", (uid, name, phone, pin, now_s))
         c.execute("INSERT INTO businesses (user_id, biz_name, is_primary) VALUES (?, ?, 1)", (uid, name))
         conn.commit()
+        trigger_cloud_sync("New User Registered")
         try:
             bot.send_message(ADMIN_ID, f"🆕 **নতুন AmarKhata ইউজার!**\n• নাম: **{name}**\n• ফোন: `{phone}`\n• User ID: `{uid}`", parse_mode="Markdown")
         except Exception:
@@ -255,7 +270,6 @@ def api_auth():
         if existing[1] != pin:
             return jsonify({"ok": False, "msg": "ভুল PIN দিয়েছেন!"})
         return jsonify({"ok": True, "user_id": existing[0]})
-
 @app.route('/api/forgot_pin', methods=['POST'])
 def api_forgot_pin():
     d = request.json
@@ -285,7 +299,8 @@ def api_forgot_pin():
         )
     except Exception:
         pass
-    return jsonify({"ok": True, "msg": "আপনার PIN রিসেট রিকোয়েস্ট অ্যাডমিনের কাছে পাঠানো হয়েছে! ভেরিফাই হলেই নতুন PIN দিয়ে লগইন করতে পারবেন।"})
+    return jsonify({"ok": True, "msg": "আপনার PIN রিসেট রিকোয়েস্ট অ্যাডমিনের কাছে পাঠানো হয়েছে!"})
+
 @app.route('/api/security', methods=['POST'])
 def api_security():
     d = request.json
@@ -295,6 +310,7 @@ def api_security():
         lock_val = 1 if d.get("pin_lock") else 0
         c.execute("UPDATE users SET pin_lock = ? WHERE user_id = ?", (lock_val, uid))
         conn.commit()
+        trigger_cloud_sync("Security Updated")
         return jsonify({"ok": True})
     elif action == "change_pin":
         old_p = d.get("old_pin", "").strip()
@@ -307,9 +323,9 @@ def api_security():
             return jsonify({"ok": False, "msg": "বর্তমান PIN ভুল দিয়েছেন!"})
         c.execute("UPDATE users SET pin = ? WHERE user_id = ?", (new_p, uid))
         conn.commit()
+        trigger_cloud_sync("PIN Changed")
         return jsonify({"ok": True, "msg": "PIN সফলভাবে পরিবর্তন হয়েছে!"})
     return jsonify({"ok": False, "msg": "Invalid request"})
-
 @app.route('/api/dashboard/<uid>')
 def api_dashboard(uid):
     c.execute("SELECT user_id, name, phone, balance, pin_lock, pin, COALESCE(sms_bal, 0) FROM users WHERE user_id = ?", (uid,))
@@ -341,7 +357,7 @@ def api_dashboard(uid):
 
     c.execute("SELECT id, operator, category, title, validity, price FROM recharge_packs ORDER BY COALESCE(sort_order, 999) ASC, price ASC")
     packs = [{"id": r[0], "op": r[1], "cat": r[2], "title": r[3], "val": r[4], "price": r[5]} for r in c.fetchall()]
-    
+
     return jsonify({
         "ok": True,
         "user": {"id": u[0], "name": u[1], "phone": u[2], "balance": u[3], "pin_lock": u[4], "pin": u[5], "sms_bal": u[6], "plan": plan, "expiry": exp_str},
@@ -369,6 +385,7 @@ def api_edit_party():
         c.execute("DELETE FROM transactions WHERE party_id = ? AND user_id = ?", (pid, uid))
         c.execute("DELETE FROM parties WHERE id = ? AND user_id = ?", (pid, uid))
         conn.commit()
+        trigger_cloud_sync("Party Deleted")
         return jsonify({"ok": True, "msg": "কাস্টমার/সাপ্লায়ার ডিলিট করা হয়েছে!"})
     elif action == "edit":
         name = d.get("name", "").strip()
@@ -378,6 +395,7 @@ def api_edit_party():
             return jsonify({"ok": False, "msg": "নাম লিখুন!"})
         c.execute("UPDATE parties SET name = ?, phone = ?, type = ? WHERE id = ? AND user_id = ?", (name, phone, ptype, pid, uid))
         conn.commit()
+        trigger_cloud_sync("Party Edited")
         return jsonify({"ok": True, "msg": "প্রোফাইল সফলভাবে আপডেট হয়েছে!"})
     return jsonify({"ok": False, "msg": "Invalid action"})
 @app.route('/api/buy_sms', methods=['POST'])
@@ -393,6 +411,7 @@ def api_buy_sms():
         return jsonify({"ok": False, "msg": f"ওয়ালেটে পর্যাপ্ত ব্যালেন্স নেই! {price}৳ প্রয়োজন।"})
     c.execute("UPDATE users SET balance = balance - ?, sms_bal = COALESCE(sms_bal, 0) + ? WHERE user_id = ?", (price, int(qty), uid))
     conn.commit()
+    trigger_cloud_sync("SMS Pack Purchased")
     try:
         bot.send_message(ADMIN_ID, f"📩 **টালি-মেসেজ বিক্রি!**\n• User ID: `{uid}`\n• প্যাক: **{qty} SMS** ({price} TK)", parse_mode="Markdown")
     except Exception:
@@ -428,15 +447,14 @@ def api_send_tally_sms():
         f"📩 **নতুন টালি-মেসেজ রিকোয়েস্ট!**\n"
         f"• দোকান: **{shop_name}** (`{uid}`)\n"
         f"• প্রাপক (কাস্টমার): **{party_name}**\n"
-        f"• মোবাইল নম্বর (ট্যাপ করে কপি করুন): `{phone}`\n\n"
-        f"📝 **মেসেজের বিবরণ (কপি করে পাঠিয়ে দিন):**\n"
-        f"`{text}`"
+        f"• মোবাইল নম্বর: `{phone}`\n\n"
+        f"📝 **মেসেজের বিবরণ:**\n`{text}`"
     )
     try:
         bot.send_message(ADMIN_ID, msg, parse_mode="Markdown", reply_markup=mk)
     except Exception:
         pass
-    return jsonify({"ok": True, "msg": f"✅ {phone} নম্বরে তাগাদা মেসেজ রিকোয়েস্ট পাঠানো হয়েছে! (১টি টালি-মেসেজ কাটা হয়েছে)"})
+    return jsonify({"ok": True, "msg": f"✅ {phone} নম্বরে তাগাদা মেসেজ রিকোয়েস্ট পাঠানো হয়েছে!"})
 
 @app.route('/api/party_report/<int:pid>')
 def api_party_report(pid):
@@ -546,6 +564,7 @@ def api_download_pdf(pid):
     buf.seek(0)
     safe_name = "".join(ch if ch.isalnum() else "_" for ch in pname)
     return send_file(buf, as_attachment=True, download_name=f"{safe_name}_AmarKhata.pdf", mimetype="application/pdf")
+
 @app.route('/api/add_business', methods=['POST'])
 def api_add_business():
     d = request.json
@@ -558,9 +577,10 @@ def api_add_business():
     if plan == "Free" and cnt >= 1:
         return jsonify({"ok": False, "msg": "ফ্রি প্ল্যানে ১টির বেশি ব্যবসা যোগ করা যায় না! Gold সাবস্ক্রিপশন নিন।"})
     if plan == "Monthly Gold" and cnt >= 3:
-        return jsonify({"ok": False, "msg": "মাসিক প্ল্যানে সর্বোচ্চ ৩টি ব্যবসা যোগ করা যায়! ৬ মাস বা বাৎসরিক প্ল্যানে আনলিমিটেড।"})
+        return jsonify({"ok": False, "msg": "মাসিক প্ল্যানে সর্বোচ্চ ৩টি ব্যবসা যোগ করা যায়!"})
     c.execute("INSERT INTO businesses (user_id, biz_name, is_primary) VALUES (?, ?, 0)", (uid, bname))
     conn.commit()
+    trigger_cloud_sync("Business Added")
     return jsonify({"ok": True})
 
 @app.route('/api/add_party', methods=['POST'])
@@ -576,8 +596,8 @@ def api_add_party():
         return jsonify({"ok": False, "msg": "ফ্রি প্ল্যানে সর্বোচ্চ ২০ জন কাস্টমার/সাপ্লায়ার যোগ করা যায়! Gold সাবস্ক্রিপশন নিন।"})
     c.execute("INSERT INTO parties (user_id, biz_id, name, phone, type, balance, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?)", (uid, biz_id, name, phone, ptype, int(time.time())))
     conn.commit()
+    trigger_cloud_sync("Party Added")
     return jsonify({"ok": True})
-
 @app.route('/api/party_tx', methods=['POST'])
 def api_party_tx():
     d = request.json
@@ -591,6 +611,7 @@ def api_party_tx():
     c.execute("UPDATE parties SET balance = balance + ?, updated_at = ? WHERE id = ? AND user_id = ?", (delta, int(time.time()), pid, uid))
     c.execute("INSERT INTO transactions (user_id, biz_id, party_id, tx_type, amount, note, created_at, raw_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (uid, biz_id, pid, tx_type, amt, note, now_s, raw_s))
     conn.commit()
+    trigger_cloud_sync("Transaction Added")
     return jsonify({"ok": True})
 
 @app.route('/api/party_history/<int:pid>')
@@ -619,6 +640,7 @@ def api_edit_tx():
         c.execute("UPDATE parties SET balance = balance - ? WHERE id = ?", (old_delta, pid))
         c.execute("DELETE FROM transactions WHERE id = ?", (tx_id,))
         conn.commit()
+        trigger_cloud_sync("Transaction Deleted")
         return jsonify({"ok": True, "msg": "লেনদেনটি ডিলিট ও ব্যালেন্স সমন্বয় করা হয়েছে!"})
     elif action == "edit":
         new_amt = float(d.get("amount", 0))
@@ -635,8 +657,10 @@ def api_edit_tx():
         else:
             c.execute("UPDATE transactions SET amount = ?, note = ? WHERE id = ?", (new_amt, new_note, tx_id))
         conn.commit()
+        trigger_cloud_sync("Transaction Edited")
         return jsonify({"ok": True, "msg": "লেনদেন ও তারিখ সফলভাবে এডিট হয়েছে!"})
     return jsonify({"ok": False, "msg": "Invalid action"})
+
 @app.route('/api/cash_tx', methods=['POST'])
 def api_cash_tx():
     d = request.json
@@ -647,6 +671,7 @@ def api_cash_tx():
     now_s = time.strftime("%d %b, %I:%M %p")
     c.execute("INSERT INTO cashbox (user_id, biz_id, tx_type, amount, note, created_at) VALUES (?, ?, ?, ?, ?, ?)", (uid, biz_id, tx_type, amt, note, now_s))
     conn.commit()
+    trigger_cloud_sync("Cashbox Entry")
     return jsonify({"ok": True})
 
 @app.route('/api/deposit', methods=['POST'])
@@ -678,7 +703,7 @@ def api_deposit():
         InlineKeyboardButton("❌ Reject", callback_data=f"dep_rej_{dep_id}")
     )
     msg = (
-        f"💰 **নতুন Add Money রিকোয়েস্ট (০% ফ্রি চার্জ)!**\n"
+        f"💰 **নতুন Add Money রিকোয়েস্ট (০% চার্জ)!**\n"
         f"• User ID: `{uid}`\n"
         f"• মাধ্যম: **{method}**\n"
         f"• মূল ব্যালেন্স: **{base_amt} TK** (চার্জ: ০ TK)\n"
@@ -713,6 +738,7 @@ def api_recharge():
     c.execute("INSERT INTO recharges (user_id, operator, number, amount, pack_title, status, created_at, order_date) VALUES (?, ?, ?, ?, ?, 'Processing', ?, ?)", (uid, op, num, amt, pack_title, now_s, today_s))
     rec_id = c.lastrowid
     conn.commit()
+    trigger_cloud_sync("Recharge Order")
 
     mk = InlineKeyboardMarkup()
     mk.add(
@@ -759,6 +785,7 @@ def api_buy_sub():
 
     c.execute("UPDATE users SET balance = balance - ?, plan = ?, plan_expiry = ?, sms_bal = COALESCE(sms_bal, 0) + ? WHERE user_id = ?", (price, pname, new_exp, free_sms, uid))
     conn.commit()
+    trigger_cloud_sync("Subscription Purchased")
     try:
         bot.send_message(ADMIN_ID, f"👑 **সাবস্ক্রিপশন বিক্রি হয়েছে!**\n• User ID: `{uid}`\n• প্যাকেজ: **{pname}** ({price} TK) + **{free_sms} Free SMS**", parse_mode="Markdown")
     except Exception:
@@ -782,8 +809,8 @@ def tg_admin_panel(m):
     sm = get_sms_prices()
     msg = (
         "👑 **AmarKhata অ্যাডমিন কন্ট্রোল প্যানেল**\n"
-        f"• ব্যাকআপ: **{bk_stat}** (১০মি. সাইলেন্ট + ২৪ঘ. ফাইল)\n"
-        f"• সাবস্ক্রিপশন: ১মাস **{sp['monthly']}৳** (+২০ SMS) | ৬মাস **{sp['halfyearly']}৳** (+১৫০ SMS) | ১বছর **{sp['yearly']}৳** (+৩০০ SMS)\n"
+        f"• ক্লাউড ব্যাকআপ: **{bk_stat}** (প্রতি এডিটে অটো সিঙ্ক + রিস্টোর)\n"
+        f"• সাবস্ক্রিপশন: ১মাস **{sp['monthly']}৳** | ৬মাস **{sp['halfyearly']}৳** | ১বছর **{sp['yearly']}৳**\n"
         f"• টালি-মেসেজ: ২৫টি **{sm['25']}৳** | ১০০টি **{sm['100']}৳** | ২০০টি **{sm['200']}৳** | ৩৫০টি **{sm['350']}৳** | ৬৫০টি **{sm['650']}৳**\n\n"
         "💳 **ওয়ালেট ও ইউজার:**\n"
         "• ব্যালেন্স চেক: `/balance AK123456`\n"
@@ -793,13 +820,13 @@ def tg_admin_panel(m):
         "• সব ইউজার: `/users` | সেলস: `/sales`\n\n"
         "👑 **প্যাক দাম ও অ্যাপ লিংক কন্ট্রোল:**\n"
         "• গোল্ড প্যাক দাম: `/setsub monthly 50` (`halfyearly` / `yearly`)\n"
-        "• টালি-মেসেজ দাম: `/setsms 25 20` (`25`/`100`/`200`/`350`/`650`)\n"
+        "• টালি-মেসেজ দাম: `/setsms 25 20`\n"
         "• অ্যাপ ডাউনলোড লিংক: `/setapplink লিংক`\n\n"
         "📱 **রিচার্জ প্যাক কন্ট্রোল:**\n"
-        "• সব প্যাক: `/packs` | ডিলিট: `/delpack ID`\n"
-        "• দাম বদল: `/editpack ID নতুন_দাম`\n"
+        "• সব প্যাক: `/packs` | সিরিয়াল: `/movepack ID পজিশন`\n"
+        "• এডিট: `/editpack ID নতুন_দাম` | ডিলিট: `/delpack ID`\n"
         "• নতুন প্যাক: `/addpack Robi bundle ৭ দিন 149 5GB+150Min`\n\n"
-        "💾 ব্যাকআপ: `/backup` | `/autobackup_on` | `/autobackup_off`"
+        "💾 ব্যাকআপ: `/backup` (ডাটা রিস্টোর করতে `.db` ফাইল বটে পাঠান)"
     )
     bot.reply_to(m, msg, parse_mode="Markdown", reply_markup=mk)
 
@@ -817,7 +844,7 @@ def tg_set_sms(m):
         set_setting(f"sms_{qty}", str(price))
         bot.reply_to(m, f"✅ **{qty} টালি-মেসেজ** প্যাকের নতুন দাম **{price} TK** সেট করা হয়েছে!", parse_mode="Markdown")
     except Exception:
-        bot.reply_to(m, "❌ নিয়ম: `/setsms 25 20` বা `/setsms 100 70`", parse_mode="Markdown")
+        bot.reply_to(m, "❌ নিয়ম: `/setsms 25 20`", parse_mode="Markdown")
 
 @bot.message_handler(commands=['resetpin'])
 def tg_reset_pin(m):
@@ -831,6 +858,7 @@ def tg_reset_pin(m):
             bot.reply_to(m, "❌ ভুল User ID!")
             return
         conn.commit()
+        trigger_cloud_sync("Admin PIN Reset")
         bot.reply_to(m, f"✅ `{uid}` এর নতুন PIN **`{new_pin.strip()}`** সেট করা হয়েছে!", parse_mode="Markdown")
     except Exception:
         bot.reply_to(m, "❌ নিয়ম: `/resetpin AK123456 1234`", parse_mode="Markdown")
@@ -849,7 +877,7 @@ def tg_set_sub(m):
         set_setting(f"sub_{tier}", str(price))
         bot.reply_to(m, f"✅ **{tier}** সাবস্ক্রিপশনের নতুন দাম **{price} TK** সেট করা হয়েছে!", parse_mode="Markdown")
     except Exception:
-        bot.reply_to(m, "❌ নিয়ম: `/setsub monthly 50` অথবা `/setsub halfyearly 250`", parse_mode="Markdown")
+        bot.reply_to(m, "❌ নিয়ম: `/setsub monthly 50`", parse_mode="Markdown")
 
 @bot.message_handler(commands=['setapplink'])
 def tg_set_applink(m):
@@ -894,9 +922,10 @@ def tg_move_pack(m):
             bot.reply_to(m, "❌ এই ID-তে কোনো প্যাক পাওয়া যায়নি!")
             return
         conn.commit()
+        trigger_cloud_sync("Pack Moved")
         bot.reply_to(m, f"✅ প্যাক ID `{pid}` কে **{pos} নম্বর পজিশনে** সেট করা হয়েছে!", parse_mode="Markdown")
     except Exception:
-        bot.reply_to(m, "❌ নিয়ম: `/movepack প্যাক_ID পজিশন_নম্বর`\nউদাহরণ: `/movepack 11 1`", parse_mode="Markdown")
+        bot.reply_to(m, "❌ নিয়ম: `/movepack প্যাক_ID পজিশন_নম্বর`", parse_mode="Markdown")
 
 @bot.message_handler(commands=['addpack'])
 def tg_add_pack(m):
@@ -916,9 +945,10 @@ def tg_add_pack(m):
         price = int(price_str)
         c.execute("INSERT INTO recharge_packs (operator, category, title, validity, price) VALUES (?, ?, ?, ?, ?)", (op_clean, cat_clean, title.strip(), val.strip(), price))
         conn.commit()
+        trigger_cloud_sync("Pack Added")
         bot.reply_to(m, f"✅ নতুন রিচার্জ প্যাক যুক্ত হয়েছে!\n• ID: `{c.lastrowid}`\n• **{op_clean}** [{cat_clean}]\n• {title.strip()} ({val.strip()}) — **{price} TK**", parse_mode="Markdown")
     except Exception:
-        bot.reply_to(m, "❌ নিয়ম:\n`/addpack অপারেটর ক্যাটাগরি মেয়াদ দাম টাইটেল`\nউদাহরণ:\n`/addpack Robi bundle ৭ দিন 149 5GB + 150 Minutes`", parse_mode="Markdown")
+        bot.reply_to(m, "❌ নিয়ম:\n`/addpack Robi bundle ৭ দিন 149 5GB + 150 Minutes`", parse_mode="Markdown")
 
 @bot.message_handler(commands=['editpack'])
 def tg_edit_pack(m):
@@ -934,6 +964,7 @@ def tg_edit_pack(m):
                 bot.reply_to(m, "❌ এই ID-তে কোনো প্যাক পাওয়া যায়নি!")
                 return
             conn.commit()
+            trigger_cloud_sync("Pack Edited")
             bot.reply_to(m, f"✅ প্যাক ID `{pid}` এর নতুন দাম **{new_price} TK** আপডেট হয়েছে!", parse_mode="Markdown")
             return
 
@@ -949,13 +980,13 @@ def tg_edit_pack(m):
                 bot.reply_to(m, "❌ এই ID-তে কোনো প্যাক পাওয়া যায়নি!")
                 return
             conn.commit()
+            trigger_cloud_sync("Pack Edited")
             bot.reply_to(m, f"✅ প্যাক ID `{pid}` সম্পূর্ণ আপডেট হয়েছে!\n• **{op_clean}** [{cat_clean}]\n• {title.strip()} ({val.strip()}) — **{new_price} TK**", parse_mode="Markdown")
             return
 
         raise ValueError("Invalid format")
     except Exception:
         bot.reply_to(m, "❌ নিয়ম:\n১) শুধু দাম বদলাতে: `/editpack 11 170`\n২) সব তথ্য বদলাতে: `/editpack 11 Robi Internet ১০ জিবি 10 GB ১০ দিন 170৳`", parse_mode="Markdown")
-
 @bot.message_handler(commands=['delpack'])
 def tg_del_pack(m):
     if m.from_user.id != ADMIN_ID:
@@ -968,6 +999,7 @@ def tg_del_pack(m):
             bot.reply_to(m, "❌ এই ID-তে কোনো প্যাক পাওয়া যায়নি!")
             return
         conn.commit()
+        trigger_cloud_sync("Pack Deleted")
         bot.reply_to(m, f"🗑️ প্যাক ID `{pid}` ডিলিট করা হয়েছে!", parse_mode="Markdown")
     except Exception:
         bot.reply_to(m, "❌ নিয়ম: `/delpack প্যাক_ID`", parse_mode="Markdown")
@@ -987,7 +1019,7 @@ def tg_sales(m):
 def tg_bk_on(m):
     if m.from_user.id == ADMIN_ID:
         set_setting("auto_backup", "on")
-        bot.reply_to(m, "🟢 **অটো ব্যাকআপ (24h) চালু হয়েছে!**")
+        bot.reply_to(m, "🟢 **অটো ব্যাকআপ চালু হয়েছে!**")
 
 @bot.message_handler(commands=['autobackup_off'])
 def tg_bk_off(m):
@@ -1023,6 +1055,7 @@ def tg_add_bal(m):
             bot.reply_to(m, "❌ ভুল User ID!")
             return
         conn.commit()
+        trigger_cloud_sync("Balance Added")
         bot.reply_to(m, f"✅ `{uid}` এর একাউন্টে **{amt} TK** যোগ হয়েছে।\n• বর্তমান ব্যালেন্স: **{get_user_bal(uid)} TK**", parse_mode="Markdown")
     except Exception:
         bot.reply_to(m, "❌ নিয়ম: `/addbalance AK123456 500`", parse_mode="Markdown")
@@ -1039,6 +1072,7 @@ def tg_cut_bal(m):
             bot.reply_to(m, "❌ ভুল User ID!")
             return
         conn.commit()
+        trigger_cloud_sync("Balance Deducted")
         bot.reply_to(m, f"➖ `{uid}` এর একাউন্ট থেকে **{amt} TK** কেটে নেওয়া হয়েছে।\n• বর্তমান ব্যালেন্স: **{get_user_bal(uid)} TK**", parse_mode="Markdown")
     except Exception:
         bot.reply_to(m, "❌ নিয়ম: `/cutbalance AK123456 200`", parse_mode="Markdown")
@@ -1059,8 +1093,32 @@ def tg_users(m):
 def tg_backup(m):
     if m.from_user.id != ADMIN_ID:
         return
-    with open('amarkhata.db', 'rb') as f:
-        bot.send_document(ADMIN_ID, f, caption="💾 **AmarKhata Full Database Backup!**", parse_mode="Markdown")
+    conn.commit()
+    with open(DB_PATH, 'rb') as f:
+        bot.send_document(ADMIN_ID, f, caption="💾 **AmarKhata Full Database Backup!**\n(ডাটা রিস্টোর করতে এই ফাইলটি বটে পাঠান)", parse_mode="Markdown")
+
+# টেলিগ্রামে ব্যাকআপ (.db) ফাইল ফরওয়ার্ড বা সেন্ড করলেই সব ডাটা অটো রিস্টোর হবে
+@bot.message_handler(content_types=['document'])
+def tg_restore_db(m):
+    global conn, c
+    if m.from_user.id != ADMIN_ID:
+        return
+    doc = m.document
+    if not doc or not doc.file_name.endswith('.db'):
+        return
+    try:
+        file_info = bot.get_file(doc.file_id)
+        downloaded = bot.download_file(file_info.file_path)
+        conn.close()
+        with open(DB_PATH, 'wb') as f:
+            f.write(downloaded)
+        conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+        c = conn.cursor()
+        bot.reply_to(m, "✅ **সফলভাবে ডাটাবেজ রিস্টোর হয়েছে!**\nসব কাস্টমারের হিসাব, ব্যালেন্স ও প্যাক আগের অবস্থায় ফিরে এসেছে।", parse_mode="Markdown")
+    except Exception as e:
+        conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+        c = conn.cursor()
+        bot.reply_to(m, f"❌ রিস্টোর করতে সমস্যা হয়েছে: {e}")
 
 @bot.callback_query_handler(func=lambda call: True)
 def tg_cb(call):
@@ -1084,6 +1142,7 @@ def tg_cb(call):
         uid, new_pin = parts[-2], parts[-1]
         c.execute("UPDATE users SET pin = ? WHERE user_id = ?", (new_pin, uid))
         conn.commit()
+        trigger_cloud_sync("PIN Reset Approved")
         bot.edit_message_text(f"✅ **PIN Updated!** `{uid}` এর নতুন PIN `{new_pin}` সেট করা হয়েছে।", ADMIN_ID, call.message.message_id, parse_mode="Markdown")
 
     elif data.startswith("dep_app_"):
@@ -1097,6 +1156,7 @@ def tg_cb(call):
         c.execute("UPDATE deposits SET status = 'Approved' WHERE id = ?", (dep_id,))
         c.execute("UPDATE users SET balance = balance + ? WHERE user_id = ?", (amt, uid))
         conn.commit()
+        trigger_cloud_sync("Deposit Approved")
         bot.edit_message_text(f"✅ **Approved!** `{uid}` এর ওয়ালেটে **{amt} TK** যোগ করা হয়েছে।", ADMIN_ID, call.message.message_id, parse_mode="Markdown")
 
     elif data.startswith("dep_rej_"):
@@ -1115,6 +1175,7 @@ def tg_cb(call):
         uid, op, num, amt, _ = row
         c.execute("UPDATE recharges SET status = 'Success' WHERE id = ?", (rec_id,))
         conn.commit()
+        trigger_cloud_sync("Recharge Success")
         bot.edit_message_text(f"✅ **Recharge Success (#{rec_id})!**\n`{op}` - `{num}` ({amt} TK) কাস্টমারের অ্যাপে Success দেখানো হচ্ছে।", ADMIN_ID, call.message.message_id, parse_mode="Markdown")
 
     elif data.startswith("rec_no_"):
@@ -1128,6 +1189,7 @@ def tg_cb(call):
         c.execute("UPDATE recharges SET status = 'Cancelled' WHERE id = ?", (rec_id,))
         c.execute("UPDATE users SET balance = balance + ? WHERE user_id = ?", (amt, uid))
         conn.commit()
+        trigger_cloud_sync("Recharge Refunded")
         bot.edit_message_text(f"❌ **Cancelled & Refunded!** `{uid}` কে **{amt} TK** ফেরত দেওয়া হয়েছে।", ADMIN_ID, call.message.message_id, parse_mode="Markdown")
 
 def run_bot():
