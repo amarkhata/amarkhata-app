@@ -33,7 +33,7 @@
   .auth-card { background: rgba(255, 255, 255, 0.98); width: 100%; max-width: 400px; border-radius: 22px; padding: 26px 22px; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35); border: 1px solid rgba(255,255,255,0.4); }
   .auth-logo { width: 64px; height: 64px; background: linear-gradient(135deg, #dc2626, #7f1d1d); color: #fff; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 32px; margin: 0 auto 12px; box-shadow: 0 8px 20px rgba(185, 28, 28, 0.35); }
   .promo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px; }
-  .promo-card { border-radius: 14px; padding: 12px; color: #fff; text-decoration: none; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+  .promo-card { border-radius: 14px; padding: 12px; color: #fff; text-decoration: none; display: flex; flex-direction: column; justify-content: space-between; }
   .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px; }
   .sum-box { background: #fff; padding: 14px; border-radius: 14px; text-align: center; border: 1px solid var(--border); }
   .sum-box .num { font-size: 20px; font-weight: 800; margin-bottom: 2px; }
@@ -82,7 +82,7 @@
   </div>
 </div>
 
-<!-- Main App Container (Clean Top Bar without Duplicate AmarKhata Header) -->
+<!-- Main App Container -->
 <div id="appScreen" class="hidden">
   <div class="biz-bar">
     <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:0;">
@@ -102,7 +102,6 @@
       <div style="font-size:26px;">📲</div>
     </div>
 
-    <!-- ShykatMart.com & DiamondShopBD.com Elegant Promotion Cards -->
     <div class="promo-grid">
       <a href="https://shykatmart.com" target="_blank" class="promo-card" style="background:linear-gradient(135deg,#f0f9ff,#e0f2fe); border:1px solid #bae6fd; box-shadow:0 2px 6px rgba(2,132,199,0.08);">
         <div style="font-size:13px; font-weight:800; color:#0369a1;">🛍 ShykatMart.com</div>
@@ -130,7 +129,7 @@
       <div id="partyList"></div>
     </div>
   </div>
-  <!-- Tab 2: Cashbox (With মোট পাবো & মোট দেবো Summary Boxes) -->
+  <!-- Tab 2: Cashbox -->
   <div id="tab-cash" class="hidden">
     <div class="summary-grid" style="margin-bottom:0;">
       <div class="sum-box">
@@ -168,7 +167,7 @@
     </div>
   </div>
 
-  <!-- Tab 4: Mobile Recharge (Minimum 20 TK) -->
+  <!-- Tab 4: Mobile Recharge -->
   <div id="tab-recharge" class="hidden">
     <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
       <div>
@@ -185,7 +184,7 @@
         <select id="recOp" onchange="syncOpPill()">
           <option value="Robi">Robi</option>
           <option value="Airtel">Airtel</option>
-          <option value="Grameenphone">Grameen</option>
+          <option value="Grameenphone">Grameenphone</option>
           <option value="Banglalink">Banglalink</option>
           <option value="Teletalk">Teletalk</option>
         </select>
@@ -258,7 +257,7 @@
     <div class="card">
       <h3 style="font-size:15px; margin-bottom:10px;">🎧 সাপোর্ট ও অ্যাপ ডাউনলোড</h3>
       <a id="apkLinkBtn" href="https://t.me/AmarKhataApp/4" target="_blank" style="display:block; text-decoration:none; margin-bottom:8px;"><button class="btn btn-green">📲 Download / Open Android App</button></a>
-      <a href="https://t.me/ShykatAllinOneBot" target="_blank" style="display:block; text-decoration:none; margin-bottom:8px;"><button class="btn btn-outline">✈ Telegram Official Support</button></a>
+      <a href="https://wa.me/+8801871682222" target="_blank" style="display:block; text-decoration:none; margin-bottom:8px;"><button class="btn btn-outline">✈ Telegram Official Support</button></a>
       <a href="https://wa.me/+8801871682222" target="_blank" style="display:block; text-decoration:none; margin-bottom:12px;"><button class="btn btn-outline">📞 WhatsApp Support (01871682222)</button></a>
       <button class="btn btn-red" onclick="logoutApp()">লগআউট করুন</button>
     </div>
@@ -435,7 +434,7 @@
 <!-- Modal: Add Money (Deposit) -->
 <div id="depositModal" class="modal hidden">
   <div class="modal-box">
-    <h3 style="margin-bottom:6px;">💳 ওয়ালেটে টাকা যোগ করুন (০% চার্জ)</h3>
+    <h3 style="margin-bottom:6px;">💳 ওয়ালেটে টাকা যোগ করুন (০% ফ্রি চার্জ)</h3>
     <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">নিচের নম্বরে Send Money / Payment করে TrxID দিন:</p>
     <select id="depMethod">
       <option value="bKash Merchant">bKash Merchant (01609471814)</option>
@@ -468,7 +467,7 @@
   <div class="modal-box">
     <h3 id="cashModalTitle" style="margin-bottom:10px;">ক্যাশ এন্ট্রি</h3>
     <input type="number" id="cashAmt" placeholder="টাকার পরিমাণ (৳)">
-    <input type="text" id="cashNote" placeholder="বিবরণ (যেমন: আজকের বিক্রি / দোকান ভাড়া)">
+    <input type="text" id="cashNote" placeholder="বিবরণ লিখুন">
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
       <button class="btn btn-green" onclick="saveCashTx()">সেভ করুন</button>
       <button class="btn btn-outline" onclick="closeModal('cashModal')">বন্ধ করুন</button>
@@ -501,6 +500,18 @@
     </div>
   </div>
 </div>
+
+<!-- Custom AmarKhata Alert & Confirm Dialog -->
+<div id="akDialogModal" class="modal hidden" style="align-items:center; z-index:999;">
+  <div class="modal-box" style="border-radius:18px; width:90%; max-width:360px; text-align:center; padding:22px 18px;">
+    <div style="font-size:16px; font-weight:800; color:var(--primary); margin-bottom:8px;">📕 AmarKhata</div>
+    <p id="akDialogMsg" style="font-size:14.5px; color:var(--text); line-height:1.5; margin-bottom:18px;"></p>
+    <div id="akDialogBtns" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <button id="akCancelBtn" class="btn btn-outline" style="padding:10px;">CANCEL</button>
+      <button id="akOkBtn" class="btn btn-red" style="padding:10px;">OK</button>
+    </div>
+  </div>
+</div>
 <script>
 let UID = localStorage.getItem('ak_uid') || '';
 let AUTH_MODE = 'login';
@@ -510,6 +521,36 @@ let CUR_PARTY = null;
 let CUR_TX = null;
 let CASH_TYPE = 'in';
 let PACK_CAT = 'amount';
+
+function akAlert(msg) {
+  return new Promise(resolve => {
+    document.getElementById('akDialogMsg').innerText = msg;
+    document.getElementById('akCancelBtn').classList.add('hidden');
+    document.getElementById('akDialogBtns').style.gridTemplateColumns = '1fr';
+    openModal('akDialogModal');
+    document.getElementById('akOkBtn').onclick = () => {
+      closeModal('akDialogModal');
+      resolve(true);
+    };
+  });
+}
+
+function akConfirm(msg) {
+  return new Promise(resolve => {
+    document.getElementById('akDialogMsg').innerText = msg;
+    document.getElementById('akCancelBtn').classList.remove('hidden');
+    document.getElementById('akDialogBtns').style.gridTemplateColumns = '1fr 1fr';
+    openModal('akDialogModal');
+    document.getElementById('akOkBtn').onclick = () => {
+      closeModal('akDialogModal');
+      resolve(true);
+    };
+    document.getElementById('akCancelBtn').onclick = () => {
+      closeModal('akDialogModal');
+      resolve(false);
+    };
+  });
+}
 
 window.onload = () => {
   if (UID) {
@@ -538,7 +579,7 @@ async function submitAuth() {
     })
   });
   const d = await res.json();
-  if (!d.ok) return alert(d.msg);
+  if (!d.ok) return await akAlert(d.msg);
   UID = d.user_id;
   localStorage.setItem('ak_uid', UID);
   loadDashboard();
@@ -565,12 +606,11 @@ function openBackupModal() {
   openModal('backupModal');
 }
 
-function triggerManualBackup() {
+async function triggerManualBackup() {
   const nowStr = new Date().toLocaleString('bn-BD', { day: '2-digit', month: 'long', hour: '2-digit', minute: '2-digit' });
   document.getElementById('lastBackupTime').innerText = nowStr + ' (সফলভাবে ব্যাকআপ সম্পন্ন)';
-  alert('✅ আপনার সব হিসাব ও ডাটা ক্লাউডে নিরাপদে ব্যাকআপ নেওয়া হয়েছে!');
+  await akAlert('✅ আপনার সব হিসাব ও ডাটা ক্লাউডে নিরাপদে ব্যাকআপ নেওয়া হয়েছে!');
 }
-
 async function loadDashboard() {
   const url = CUR_BIZ ? `/api/dashboard/${UID}?biz_id=${CUR_BIZ}` : `/api/dashboard/${UID}`;
   const res = await fetch(url);
@@ -614,6 +654,7 @@ async function loadDashboard() {
   renderPacks();
   renderRecHistory();
 }
+
 function changeBiz() {
   const val = document.getElementById('bizSelect').value;
   if (val === 'add_new') {
@@ -625,11 +666,11 @@ function changeBiz() {
   loadDashboard();
 }
 
-function checkPinSecurity() {
+async function checkPinSecurity() {
   if (DATA && DATA.user.pin_lock) {
     const p = prompt('🔐 নিরাপত্তা PIN দিন:');
     if (p !== DATA.user.pin) {
-      alert('❌ ভুল PIN!');
+      await akAlert('❌ ভুল PIN!');
       return false;
     }
   }
@@ -673,13 +714,12 @@ async function saveParty() {
     })
   });
   const d = await res.json();
-  if (!d.ok) return alert(d.msg);
+  if (!d.ok) return await akAlert(d.msg);
   document.getElementById('newPartyName').value = '';
   document.getElementById('newPartyPhone').value = '';
   closeModal('addPartyModal');
   loadDashboard();
 }
-
 function openEditPartyModal() {
   if (!CUR_PARTY) return;
   document.getElementById('epType').value = CUR_PARTY.type || 'customer';
@@ -689,7 +729,7 @@ function openEditPartyModal() {
 }
 
 async function saveEditedParty() {
-  if (!checkPinSecurity()) return;
+  if (!(await checkPinSecurity())) return;
   const res = await fetch('/api/edit_party', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
@@ -703,7 +743,7 @@ async function saveEditedParty() {
     })
   });
   const d = await res.json();
-  alert(d.msg);
+  await akAlert(d.msg);
   if (d.ok) {
     closeModal('editPartyModal');
     await loadDashboard();
@@ -712,21 +752,22 @@ async function saveEditedParty() {
 }
 
 async function deletePartyProfile() {
-  if (!checkPinSecurity()) return;
-  if (!confirm(`আপনি কি নিশ্চিতভাবে "${CUR_PARTY.name}" এবং তার সব লেনদেন ডিলিট করতে চান?`)) return;
+  if (!(await checkPinSecurity())) return;
+  if (!(await akConfirm(`আপনি কি নিশ্চিতভাবে "${CUR_PARTY.name}" এবং তার সব লেনদেন ডিলিট করতে চান?`))) return;
   const res = await fetch('/api/edit_party', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ user_id: UID, party_id: CUR_PARTY.id, action: 'delete' })
   });
   const d = await res.json();
-  alert(d.msg);
+  await akAlert(d.msg);
   if (d.ok) {
     closeModal('editPartyModal');
     closeModal('partyModal');
     loadDashboard();
   }
 }
+
 async function openParty(pid) {
   CUR_PARTY = DATA.parties.find(p => p.id === pid);
   if (!CUR_PARTY) return;
@@ -762,11 +803,11 @@ async function openParty(pid) {
 }
 
 async function submitPartyTx(txType) {
-  if (!checkPinSecurity()) return;
+  if (!(await checkPinSecurity())) return;
   const amt = parseFloat(document.getElementById('txAmt').value);
   const note = document.getElementById('txNote').value;
   const customDate = document.getElementById('txCustomDate').value;
-  if (!amt || amt <= 0) return alert('সঠিক টাকার পরিমাণ লিখুন!');
+  if (!amt || amt <= 0) return await akAlert('সঠিক টাকার পরিমাণ লিখুন!');
 
   const res = await fetch('/api/party_tx', {
     method: 'POST',
@@ -782,7 +823,7 @@ async function submitPartyTx(txType) {
     })
   });
   const d = await res.json();
-  if (!d.ok) return alert(d.msg);
+  if (!d.ok) return await akAlert(d.msg);
   document.getElementById('txAmt').value = '';
   document.getElementById('txNote').value = '';
   await loadDashboard();
@@ -798,7 +839,7 @@ function openEditTx(txId, amt, note, rawDate) {
 }
 
 async function saveEditedTx() {
-  if (!checkPinSecurity()) return;
+  if (!(await checkPinSecurity())) return;
   const res = await fetch('/api/edit_tx', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
@@ -812,7 +853,7 @@ async function saveEditedTx() {
     })
   });
   const d = await res.json();
-  alert(d.msg);
+  await akAlert(d.msg);
   if (d.ok) {
     closeModal('editTxModal');
     await loadDashboard();
@@ -821,15 +862,15 @@ async function saveEditedTx() {
 }
 
 async function deleteEditedTx() {
-  if (!checkPinSecurity()) return;
-  if (!confirm('আপনি কি নিশ্চিতভাবে এই লেনদেনটি ডিলিট করতে চান?')) return;
+  if (!(await checkPinSecurity())) return;
+  if (!(await akConfirm('আপনি কি নিশ্চিতভাবে এই লেনদেনটি ডিলিট করতে চান?'))) return;
   const res = await fetch('/api/edit_tx', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ user_id: UID, tx_id: CUR_TX, action: 'delete' })
   });
   const d = await res.json();
-  alert(d.msg);
+  await akAlert(d.msg);
   if (d.ok) {
     closeModal('editTxModal');
     await loadDashboard();
@@ -857,7 +898,7 @@ async function sendTallySms() {
     })
   });
   const d = await res.json();
-  alert(d.msg);
+  await akAlert(d.msg);
   if (d.ok) {
     closeModal('tagadaModal');
     loadDashboard();
@@ -923,7 +964,7 @@ async function saveCashTx() {
     })
   });
   const d = await res.json();
-  if (!d.ok) return alert(d.msg);
+  if (!d.ok) return await akAlert(d.msg);
   document.getElementById('cashAmt').value = '';
   document.getElementById('cashNote').value = '';
   closeModal('cashModal');
@@ -937,7 +978,7 @@ async function saveBusiness() {
     body: JSON.stringify({ user_id: UID, biz_name: document.getElementById('newBizName').value })
   });
   const d = await res.json();
-  if (!d.ok) return alert(d.msg);
+  if (!d.ok) return await akAlert(d.msg);
   document.getElementById('newBizName').value = '';
   closeModal('bizModal');
   loadDashboard();
@@ -978,7 +1019,7 @@ async function submitDirectRecharge() {
 }
 
 async function buyPack(price, title) {
-  if (!confirm(`আপনি কি ${price} টাকায় "${title}" অফারটি কিনতে চান?`)) return;
+  if (!(await akConfirm(`আপনি কি ${price} টাকায় "${title}" অফারটি কিনতে চান?`))) return;
   await sendRechargeReq(price, title);
 }
 
@@ -995,7 +1036,7 @@ async function sendRechargeReq(amt, packTitle) {
     })
   });
   const d = await res.json();
-  alert(d.msg);
+  await akAlert(d.msg);
   if (d.ok) {
     document.getElementById('recAmt').value = '';
     loadDashboard();
@@ -1029,7 +1070,7 @@ async function submitDeposit() {
     })
   });
   const d = await res.json();
-  alert(d.msg);
+  await akAlert(d.msg);
   if (d.ok) {
     document.getElementById('depAmt').value = '';
     document.getElementById('depTrx').value = '';
@@ -1038,26 +1079,26 @@ async function submitDeposit() {
 }
 
 async function buySub(tier) {
-  if (!confirm('আপনি কি এই Gold সাবস্ক্রিপশন প্যাকটি কিনতে চান?')) return;
+  if (!(await akConfirm('আপনি কি এই Gold সাবস্ক্রিপশন প্যাকটি কিনতে চান?'))) return;
   const res = await fetch('/api/buy_sub', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ user_id: UID, tier: tier })
   });
   const d = await res.json();
-  alert(d.msg);
+  await akAlert(d.msg);
   if (d.ok) loadDashboard();
 }
 
 async function buySms(qty) {
-  if (!confirm(`আপনি কি ${qty}টি টালি-মেসেজ কিনতে চান?`)) return;
+  if (!(await akConfirm(`আপনি কি ${qty}টি টালি-মেসেজ কিনতে চান?`))) return;
   const res = await fetch('/api/buy_sms', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ user_id: UID, qty: qty })
   });
   const d = await res.json();
-  alert(d.msg);
+  await akAlert(d.msg);
   if (d.ok) loadDashboard();
 }
 
@@ -1086,7 +1127,7 @@ async function submitChangePin() {
     })
   });
   const d = await res.json();
-  alert(d.msg);
+  await akAlert(d.msg);
   if (d.ok) closeModal('changePinModal');
 }
 
@@ -1101,7 +1142,7 @@ async function submitForgotPin() {
     })
   });
   const d = await res.json();
-  alert(d.msg);
+  await akAlert(d.msg);
   if (d.ok) closeModal('forgotModal');
 }
 </script>
