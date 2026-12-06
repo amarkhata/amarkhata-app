@@ -971,7 +971,7 @@ async function shareTagadaWhatsapp() {
       return;
     } catch (e) {}
   }
-  window.open(`https://whatsapp.com/{encodeURIComponent(rawTxt)}`, '_blank');
+  window.open(`https://whatsapp.com{encodeURIComponent(rawTxt)}`, '_blank');
 }
 
 function openReportModal() { openModal('reportModal'); }
@@ -991,7 +991,7 @@ async function sharePartyReport() {
       return;
     } catch (e) {}
   }
-  window.open(`https://whatsapp.com/{encodeURIComponent(rawTxt)}`, '_blank');
+  window.open(`https://whatsapp.com{encodeURIComponent(rawTxt)}`, '_blank');
 }
 
 function renderCashLogs() {
