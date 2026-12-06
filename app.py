@@ -110,6 +110,7 @@ for col_sql in [
     "ALTER TABLE recharges ADD COLUMN pack_title TEXT DEFAULT 'Direct Recharge'",
     "ALTER TABLE recharges ADD COLUMN order_date TEXT DEFAULT ''",
     "ALTER TABLE transactions ADD COLUMN raw_date TEXT DEFAULT ''"
+    "ALTER TABLE recharge_packs ADD COLUMN sort_order INTEGER DEFAULT 999",
 ]:
     try:
         c.execute(col_sql)
@@ -338,9 +339,9 @@ def api_dashboard(uid):
     c.execute("SELECT id, operator, number, amount, pack_title, status, created_at FROM recharges WHERE user_id = ? ORDER BY id DESC LIMIT 20", (uid,))
     recharges = [{"id": r[0], "op": r[1], "num": r[2], "amt": r[3], "pack": r[4], "status": r[5], "date": r[6]} for r in c.fetchall()]
 
-    c.execute("SELECT id, operator, category, title, validity, price FROM recharge_packs ORDER BY price ASC")
+    c.execute("SELECT id, operator, category, title, validity, price FROM recharge_packs ORDER BY COALESCE(sort_order, 999) ASC, price ASC")
     packs = [{"id": r[0], "op": r[1], "cat": r[2], "title": r[3], "val": r[4], "price": r[5]} for r in c.fetchall()]
-
+    
     return jsonify({
         "ok": True,
         "user": {"id": u[0], "name": u[1], "phone": u[2], "balance": u[3], "pin_lock": u[4], "pin": u[5], "sms_bal": u[6], "plan": plan, "expiry": exp_str},
@@ -865,19 +866,37 @@ def tg_set_applink(m):
 def tg_list_packs(m):
     if m.from_user.id != ADMIN_ID:
         return
-    c.execute("SELECT id, operator, category, title, validity, price FROM recharge_packs ORDER BY operator, category, price")
+    c.execute("SELECT id, operator, category, title, validity, price, COALESCE(sort_order, 999) FROM recharge_packs ORDER BY operator, category, COALESCE(sort_order, 999) ASC, price ASC")
     rows = c.fetchall()
     if not rows:
         bot.reply_to(m, "📭 কোনো রিচার্জ প্যাক নেই!")
         return
-    msg = "📱 **বর্তমান রিচার্জ প্যাক তালিকা:**\n\n"
-    for pid, op, cat, title, val, price in rows:
-        msg += f"• ID:`{pid}` | **{op}** [{cat}] — {title} ({val}) = **{price}৳**\n"
+    msg = "📱 **বর্তমান রিচার্জ প্যাক তালিকা (সিরিয়াল সহ):**\n\n"
+    for pid, op, cat, title, val, price, pos in rows:
+        pos_txt = f"#{pos}" if pos != 999 else "Auto"
+        msg += f"• ID:`{pid}` [পজিশন:{pos_txt}] | **{op}** [{cat}] — {title} ({val}) = **{price}৳**\n"
+    msg += "\n💡 পজিশন বদলাতে: `/movepack ID পজিশন` (যেমন: `/movepack 11 1`)"
     if len(msg) > 4000:
         for i in range(0, len(msg), 4000):
             bot.send_message(ADMIN_ID, msg[i:i+4000], parse_mode="Markdown")
     else:
         bot.reply_to(m, msg, parse_mode="Markdown")
+
+@bot.message_handler(commands=['movepack'])
+def tg_move_pack(m):
+    if m.from_user.id != ADMIN_ID:
+        return
+    try:
+        _, pid_str, pos_str = m.text.strip().split()
+        pid, pos = int(pid_str), int(pos_str)
+        c.execute("UPDATE recharge_packs SET sort_order = ? WHERE id = ?", (pos, pid))
+        if c.rowcount == 0:
+            bot.reply_to(m, "❌ এই ID-তে কোনো প্যাক পাওয়া যায়নি!")
+            return
+        conn.commit()
+        bot.reply_to(m, f"✅ প্যাক ID `{pid}` কে **{pos} নম্বর পজিশনে** সেট করা হয়েছে!", parse_mode="Markdown")
+    except Exception:
+        bot.reply_to(m, "❌ নিয়ম: `/movepack প্যাক_ID পজিশন_নম্বর`\nউদাহরণ: `/movepack 11 1`", parse_mode="Markdown")
 
 @bot.message_handler(commands=['addpack'])
 def tg_add_pack(m):
@@ -900,21 +919,42 @@ def tg_add_pack(m):
         bot.reply_to(m, f"✅ নতুন রিচার্জ প্যাক যুক্ত হয়েছে!\n• ID: `{c.lastrowid}`\n• **{op_clean}** [{cat_clean}]\n• {title.strip()} ({val.strip()}) — **{price} TK**", parse_mode="Markdown")
     except Exception:
         bot.reply_to(m, "❌ নিয়ম:\n`/addpack অপারেটর ক্যাটাগরি মেয়াদ দাম টাইটেল`\nউদাহরণ:\n`/addpack Robi bundle ৭ দিন 149 5GB + 150 Minutes`", parse_mode="Markdown")
+
 @bot.message_handler(commands=['editpack'])
 def tg_edit_pack(m):
     if m.from_user.id != ADMIN_ID:
         return
+    txt = m.text.strip()
     try:
-        _, pid_str, new_price_str = m.text.strip().split()
-        pid, new_price = int(pid_str), int(new_price_str)
-        c.execute("UPDATE recharge_packs SET price = ? WHERE id = ?", (new_price, pid))
-        if c.rowcount == 0:
-            bot.reply_to(m, "❌ এই ID-তে কোনো প্যাক পাওয়া যায়নি!")
+        m_simple = re.match(r'^/editpack\s+(\d+)\s+(\d+)৳?$', txt)
+        if m_simple:
+            pid, new_price = int(m_simple.group(1)), int(m_simple.group(2))
+            c.execute("UPDATE recharge_packs SET price = ? WHERE id = ?", (new_price, pid))
+            if c.rowcount == 0:
+                bot.reply_to(m, "❌ এই ID-তে কোনো প্যাক পাওয়া যায়নি!")
+                return
+            conn.commit()
+            bot.reply_to(m, f"✅ প্যাক ID `{pid}` এর নতুন দাম **{new_price} TK** আপডেট হয়েছে!", parse_mode="Markdown")
             return
-        conn.commit()
-        bot.reply_to(m, f"✅ প্যাক ID `{pid}` এর নতুন দাম **{new_price} TK** আপডেট হয়েছে!", parse_mode="Markdown")
+
+        m_full = re.match(r'^/editpack\s+(\d+)\s+(\S+)\s+(\S+)\s+(.+?)\s+(\d+\s*(?:দিন|ঘণ্টা|মাস|Days|Hours))\s+(\d+)৳?$', txt, re.IGNORECASE)
+        if m_full:
+            pid, op, cat, title, val, price_str = m_full.groups()
+            pid, new_price = int(pid), int(price_str)
+            op_map = {"robi": "Robi", "airtel": "Airtel", "gp": "Grameenphone", "grameenphone": "Grameenphone", "bl": "Banglalink", "banglalink": "Banglalink", "teletalk": "Teletalk"}
+            op_clean = op_map.get(op.lower(), op)
+            cat_clean = cat.lower()
+            c.execute("UPDATE recharge_packs SET operator = ?, category = ?, title = ?, validity = ?, price = ? WHERE id = ?", (op_clean, cat_clean, title.strip(), val.strip(), new_price, pid))
+            if c.rowcount == 0:
+                bot.reply_to(m, "❌ এই ID-তে কোনো প্যাক পাওয়া যায়নি!")
+                return
+            conn.commit()
+            bot.reply_to(m, f"✅ প্যাক ID `{pid}` সম্পূর্ণ আপডেট হয়েছে!\n• **{op_clean}** [{cat_clean}]\n• {title.strip()} ({val.strip()}) — **{new_price} TK**", parse_mode="Markdown")
+            return
+
+        raise ValueError("Invalid format")
     except Exception:
-        bot.reply_to(m, "❌ নিয়ম: `/editpack প্যাক_ID নতুন_দাম`", parse_mode="Markdown")
+        bot.reply_to(m, "❌ নিয়ম:\n১) শুধু দাম বদলাতে: `/editpack 11 170`\n২) সব তথ্য বদলাতে: `/editpack 11 Robi Internet ১০ জিবি 10 GB ১০ দিন 170৳`", parse_mode="Markdown")
 
 @bot.message_handler(commands=['delpack'])
 def tg_del_pack(m):
