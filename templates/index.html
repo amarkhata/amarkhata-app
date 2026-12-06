@@ -963,15 +963,24 @@ async function sendTallySms() {
     loadDashboard();
   }
 }
-async function shareTagadaWhatsapp() {
-  const rawTxt = document.getElementById('tagadaTxt').value;
+async function shareTextSafe(titleStr, rawTxt) {
   if (navigator.share) {
     try {
-      await navigator.share({ title: 'AmarKhata তাগাদা', text: rawTxt });
+      await navigator.share({ title: titleStr, text: rawTxt });
       return;
     } catch (e) {}
   }
-  window.open(`https://whatsapp.com{encodeURIComponent(rawTxt)}`, '_blank');
+  try {
+    await navigator.clipboard.writeText(rawTxt);
+    await akAlert('✅ মেসেজটি কপি হয়েছে! এখন WhatsApp বা মেসেঞ্জারে পেস্ট করে পাঠিয়ে দিন।');
+  } catch (err) {
+    window.location.href = 'https://whatsapp.com' + encodeURIComponent(rawTxt);
+  }
+}
+
+function shareTagadaWhatsapp() {
+  const rawTxt = document.getElementById('tagadaTxt').value;
+  shareTextSafe('AmarKhata তাগাদা', rawTxt);
 }
 
 function openReportModal() { openModal('reportModal'); }
@@ -979,19 +988,13 @@ function openReportModal() { openModal('reportModal'); }
 function downloadPartyPdf() {
   const s = document.getElementById('repStart').value;
   const e = document.getElementById('repEnd').value;
-  window.open(`/api/download_pdf/${CUR_PARTY.id}?start=${s}&end=${e}`, '_blank');
+  window.open('/api/download_pdf/' + CUR_PARTY.id + '?start=' + s + '&end=' + e, '_blank');
 }
 
-async function sharePartyReport() {
-  const bTxt = CUR_PARTY.balance >= 0 ? `পাবো ${CUR_PARTY.balance} ৳` : `দেবো ${Math.abs(CUR_PARTY.balance)} ৳`;
-  const rawTxt = `📕 ${DATA.user.name} - হিসাব রিপোর্ট\nকাস্টমার: ${CUR_PARTY.name}\nবর্তমান ব্যালেন্স: ${bTxt}\n(AmarKhata অ্যাপ থেকে তৈরি)`;
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: 'AmarKhata হিসাব রিপোর্ট', text: rawTxt });
-      return;
-    } catch (e) {}
-  }
-  window.open(`https://whatsapp.com{encodeURIComponent(rawTxt)}`, '_blank');
+function sharePartyReport() {
+  const bTxt = CUR_PARTY.balance >= 0 ? 'পাবো ' + CUR_PARTY.balance + ' ৳' : 'দেবো ' + Math.abs(CUR_PARTY.balance) + ' ৳';
+  const rawTxt = '📕 ' + DATA.user.name + ' - হিসাব রিপোর্ট\nকাস্টমার: ' + CUR_PARTY.name + '\nবর্তমান ব্যালেন্স: ' + bTxt + '\n(AmarKhata অ্যাপ থেকে তৈরি)';
+  shareTextSafe('AmarKhata হিসাব রিপোর্ট', rawTxt);
 }
 
 function renderCashLogs() {
