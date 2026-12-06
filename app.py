@@ -178,22 +178,11 @@ def get_sms_prices():
         "650": int(get_setting("sms_650", "350"))
     }
 
-LAST_TG_SYNC = 0
 def trigger_cloud_sync(reason="Auto Sync"):
-    global LAST_TG_SYNC
-    now_t = int(time.time())
-    if now_t - LAST_TG_SYNC < 60:
-        return
-    LAST_TG_SYNC = now_t
-    def _send():
-        try:
-            conn.commit()
-            if os.path.exists(DB_PATH):
-                with open(DB_PATH, 'rb') as f:
-                    bot.send_document(ADMIN_ID, f, caption=f"☁️ **Cloud DB Backup ({reason})**\n⚠️ GitHub আপডেট করার পর ডাটা ফিরে পেতে এই ফাইলটি বটে ফরওয়ার্ড/সেন্ড করলেই সব ডাটা অটো রিস্টোর হবে!", parse_mode="Markdown")
-        except Exception:
-            pass
-    threading.Thread(target=_send, daemon=True).start()
+    try:
+        conn.commit()
+    except Exception:
+        pass
 
 def silent_10min_checkpoint():
     while True:
@@ -207,7 +196,13 @@ def auto_backup_loop():
     while True:
         time.sleep(86400)
         if get_setting("auto_backup", "on") == "on":
-            trigger_cloud_sync("24h Daily Backup")
+            try:
+                conn.commit()
+                if os.path.exists(DB_PATH):
+                    with open(DB_PATH, 'rb') as f:
+                        bot.send_document(ADMIN_ID, f, caption="🔄 **Daily Auto AmarKhata Backup (24h)**\n⚠️ ডাটা রিস্টোর করতে এই ফাইলটি বটে পাঠান!", parse_mode="Markdown")
+            except Exception:
+                pass
 
 def gen_uid():
     while True:
