@@ -963,9 +963,15 @@ async function sendTallySms() {
     loadDashboard();
   }
 }
-function shareTagadaWhatsapp() {
-  const txt = encodeURIComponent(document.getElementById('tagadaTxt').value);
-  window.open(`https://wa.me/{txt}`, '_blank');
+async function shareTagadaWhatsapp() {
+  const rawTxt = document.getElementById('tagadaTxt').value;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'AmarKhata তাগাদা', text: rawTxt });
+      return;
+    } catch (e) {}
+  }
+  window.open(`https://whatsapp.com/{encodeURIComponent(rawTxt)}`, '_blank');
 }
 
 function openReportModal() { openModal('reportModal'); }
@@ -976,10 +982,16 @@ function downloadPartyPdf() {
   window.open(`/api/download_pdf/${CUR_PARTY.id}?start=${s}&end=${e}`, '_blank');
 }
 
-function sharePartyReport() {
+async function sharePartyReport() {
   const bTxt = CUR_PARTY.balance >= 0 ? `পাবো ${CUR_PARTY.balance} ৳` : `দেবো ${Math.abs(CUR_PARTY.balance)} ৳`;
-  const txt = encodeURIComponent(`📕 ${DATA.user.name} - হিসাব রিপোর্ট\nকাস্টমার: ${CUR_PARTY.name}\nবর্তমান ব্যালেন্স: ${bTxt}\n(AmarKhata অ্যাপ থেকে তৈরি)`);
-  window.open(`https://wa.me/txt}`, '_blank');
+  const rawTxt = `📕 ${DATA.user.name} - হিসাব রিপোর্ট\nকাস্টমার: ${CUR_PARTY.name}\nবর্তমান ব্যালেন্স: ${bTxt}\n(AmarKhata অ্যাপ থেকে তৈরি)`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'AmarKhata হিসাব রিপোর্ট', text: rawTxt });
+      return;
+    } catch (e) {}
+  }
+  window.open(`https://whatsapp.com/{encodeURIComponent(rawTxt)}`, '_blank');
 }
 
 function renderCashLogs() {
