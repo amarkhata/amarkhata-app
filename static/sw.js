@@ -1,5 +1,5 @@
-const CACHE_NAME = 'amarkhata-v1';
-const ASSETS = ['/', '/static/manifest.json', '/static/bangla_qr.png'];
+const CACHE_NAME = 'amarkhata-v2';
+const ASSETS = ['/', '/static/manifest.json', '/static/logo.png', '/static/bangla_qr.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).catch(() => {}));
