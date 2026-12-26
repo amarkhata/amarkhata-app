@@ -29,7 +29,6 @@ c.execute('''CREATE TABLE IF NOT EXISTS users (
     sms_bal INTEGER DEFAULT 0,
     created_at TEXT
 )''')
-
 c.execute('''CREATE TABLE IF NOT EXISTS businesses (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id TEXT,
@@ -59,6 +58,7 @@ c.execute('''CREATE TABLE IF NOT EXISTS transactions (
     created_at TEXT,
     raw_date TEXT DEFAULT ''
 )''')
+
 c.execute('''CREATE TABLE IF NOT EXISTS cashbox (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id TEXT,
@@ -68,7 +68,6 @@ c.execute('''CREATE TABLE IF NOT EXISTS cashbox (
     note TEXT,
     created_at TEXT
 )''')
-
 c.execute('''CREATE TABLE IF NOT EXISTS recharge_packs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     operator TEXT,
@@ -111,9 +110,28 @@ c.execute('''CREATE TABLE IF NOT EXISTS notices (
     created_at TEXT
 )''')
 
+c.execute('''CREATE TABLE IF NOT EXISTS stocks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT,
+    biz_id INTEGER,
+    item_name TEXT,
+    qty REAL DEFAULT 0,
+    buy_price REAL DEFAULT 0,
+    sell_price REAL DEFAULT 0,
+    updated_at TEXT
+)''')
+
+c.execute('''CREATE TABLE IF NOT EXISTS notes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT,
+    biz_id INTEGER,
+    title TEXT,
+    content TEXT,
+    created_at TEXT
+)''')
+
 c.execute('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, val TEXT)')
 conn.commit()
-
 for col_sql in [
     "ALTER TABLE users ADD COLUMN pin_lock INTEGER DEFAULT 0",
     "ALTER TABLE users ADD COLUMN sms_bal INTEGER DEFAULT 0",
@@ -128,6 +146,7 @@ for col_sql in [
         conn.commit()
     except Exception:
         pass
+
 c.execute("SELECT COUNT(*) FROM recharge_packs")
 if c.fetchone()[0] == 0:
     DEFAULT_PACKS = [
@@ -153,7 +172,6 @@ if c.fetchone()[0] == 0:
     ]
     c.executemany("INSERT INTO recharge_packs (operator, category, title, validity, price) VALUES (?, ?, ?, ?, ?)", DEFAULT_PACKS)
     conn.commit()
-
 def format_custom_date(raw_date_str):
     if not raw_date_str:
         return time.strftime("%d %b, %I:%M %p"), time.strftime("%Y-%m-%d")
@@ -213,7 +231,6 @@ def auto_backup_loop():
                         bot.send_document(ADMIN_ID, f, caption="🔄 **Daily Auto AmarKhata Backup (24h)**\n⚠️ ডাটা রিস্টোর করতে এই ফাইলটি বটে পাঠান!", parse_mode="Markdown")
             except Exception:
                 pass
-
 def gen_uid():
     while True:
         uid = "AK" + "".join(random.choices(string.digits, k=6))
@@ -237,6 +254,7 @@ def check_plan_active(uid):
         conn.commit()
         return "Free", 0
     return plan, exp
+
 @app.route('/')
 def index():
     return render_template('index.html')
@@ -274,7 +292,6 @@ def api_auth():
         if existing[1] != pin:
             return jsonify({"ok": False, "msg": "ভুল PIN দিয়েছেন!"})
         return jsonify({"ok": True, "user_id": existing[0]})
-
 @app.route('/api/forgot_pin', methods=['POST'])
 def api_forgot_pin():
     d = request.json
@@ -324,7 +341,6 @@ def api_security():
         conn.commit()
         return jsonify({"ok": True, "msg": "PIN সফলভাবে পরিবর্তন হয়েছে!"})
     return jsonify({"ok": False, "msg": "Invalid request"})
-
 @app.route('/api/dashboard/<uid>')
 def api_dashboard(uid):
     c.execute("SELECT user_id, name, phone, balance, pin_lock, pin, COALESCE(sms_bal, 0) FROM users WHERE user_id = ?", (uid,))
@@ -360,6 +376,12 @@ def api_dashboard(uid):
     c.execute("SELECT id, title, body, created_at FROM notices ORDER BY id DESC LIMIT 20")
     notices = [{"id": r[0], "title": r[1], "body": r[2], "date": r[3]} for r in c.fetchall()]
 
+    c.execute("SELECT id, item_name, qty, buy_price, sell_price, updated_at FROM stocks WHERE user_id = ? AND biz_id = ? ORDER BY id DESC", (uid, active_biz))
+    stocks = [{"id": r[0], "name": r[1], "qty": r[2], "buy": r[3], "sell": r[4], "date": r[5]} for r in c.fetchall()]
+
+    c.execute("SELECT id, title, content, created_at FROM notes WHERE user_id = ? AND biz_id = ? ORDER BY id DESC", (uid, active_biz))
+    notes = [{"id": r[0], "title": r[1], "content": r[2], "date": r[3]} for r in c.fetchall()]
+
     cb_active = get_setting("cb_active", "on") == "on"
     cb_rate = float(get_setting("cb_rate", "1.0"))
 
@@ -376,6 +398,8 @@ def api_dashboard(uid):
         "recharges": recharges,
         "packs": packs,
         "notices": notices,
+        "stocks": stocks,
+        "notes": notes,
         "cb_active": cb_active,
         "cb_rate": cb_rate,
         "sub_prices": get_sub_prices(),
@@ -654,7 +678,6 @@ def api_edit_tx():
         conn.commit()
         return jsonify({"ok": True, "msg": "লেনদেন ও তারিখ সফলভাবে এডিট হয়েছে!"})
     return jsonify({"ok": False, "msg": "Invalid action"})
-
 @app.route('/api/cash_tx', methods=['POST'])
 def api_cash_tx():
     d = request.json
@@ -666,6 +689,56 @@ def api_cash_tx():
     c.execute("INSERT INTO cashbox (user_id, biz_id, tx_type, amount, note, created_at) VALUES (?, ?, ?, ?, ?, ?)", (uid, biz_id, tx_type, amt, note, now_s))
     conn.commit()
     return jsonify({"ok": True})
+
+@app.route('/api/stock_tx', methods=['POST'])
+def api_stock_tx():
+    d = request.json
+    uid, biz_id = d.get("user_id"), d.get("biz_id")
+    action = d.get("action")
+    now_s = time.strftime("%d %b, %I:%M %p")
+    if action == "add":
+        name = d.get("name", "").strip()
+        qty = float(d.get("qty", 0))
+        buy = float(d.get("buy", 0))
+        sell = float(d.get("sell", 0))
+        if not name:
+            return jsonify({"ok": False, "msg": "পণ্যের নাম লিখুন!"})
+        c.execute("INSERT INTO stocks (user_id, biz_id, item_name, qty, buy_price, sell_price, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)", (uid, biz_id, name, qty, buy, sell, now_s))
+        conn.commit()
+        return jsonify({"ok": True, "msg": "নতুন পণ্য স্টকে যোগ হয়েছে!"})
+    elif action == "adjust":
+        sid = d.get("stock_id")
+        delta = float(d.get("delta", 0))
+        c.execute("UPDATE stocks SET qty = MAX(0, qty + ?), updated_at = ? WHERE id = ? AND user_id = ?", (delta, now_s, sid, uid))
+        conn.commit()
+        return jsonify({"ok": True})
+    elif action == "delete":
+        sid = d.get("stock_id")
+        c.execute("DELETE FROM stocks WHERE id = ? AND user_id = ?", (sid, uid))
+        conn.commit()
+        return jsonify({"ok": True, "msg": "পণ্যটি স্টক থেকে ডিলিট হয়েছে!"})
+    return jsonify({"ok": False, "msg": "Invalid request"})
+
+@app.route('/api/note_tx', methods=['POST'])
+def api_note_tx():
+    d = request.json
+    uid, biz_id = d.get("user_id"), d.get("biz_id")
+    action = d.get("action")
+    if action == "add":
+        title = d.get("title", "").strip() or "দৈনন্দিন নোট"
+        content = d.get("content", "").strip()
+        if not content:
+            return jsonify({"ok": False, "msg": "নোটের বিবরণ লিখুন!"})
+        now_s = time.strftime("%d %b, %I:%M %p")
+        c.execute("INSERT INTO notes (user_id, biz_id, title, content, created_at) VALUES (?, ?, ?, ?, ?)", (uid, biz_id, title, content, now_s))
+        conn.commit()
+        return jsonify({"ok": True, "msg": "নোট সেভ হয়েছে!"})
+    elif action == "delete":
+        nid = d.get("note_id")
+        c.execute("DELETE FROM notes WHERE id = ? AND user_id = ?", (nid, uid))
+        conn.commit()
+        return jsonify({"ok": True, "msg": "নোট ডিলিট হয়েছে!"})
+    return jsonify({"ok": False, "msg": "Invalid request"})
 @app.route('/api/deposit', methods=['POST'])
 def api_deposit():
     d = request.json
