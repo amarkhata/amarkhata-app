@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#b91c1c">
+<link rel="manifest" href="/static/manifest.json">
 <title>AmarKhata - ডিজিটাল টালিখাতা ও রিচার্জ</title>
 <style>
   :root {
@@ -18,6 +20,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
   body { background: var(--bg); color: var(--text); padding-bottom: 74px; }
   .hidden { display: none !important; }
+  .offline-bar { background: #f59e0b; color: #000; text-align: center; font-size: 12px; font-weight: 800; padding: 5px 10px; position: sticky; top: 0; z-index: 60; }
   .biz-bar { background: #fff; padding: 11px 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; box-shadow: 0 2px 6px rgba(15,23,42,0.04); }
   .biz-select { border: none; font-size: 15.5px; font-weight: 800; color: var(--text); background: transparent; outline: none; }
   .plan-badge { background: #fef3c7; color: #b45309; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 12px; }
@@ -29,8 +32,8 @@
   .btn-red { background: linear-gradient(135deg, #dc2626, #991b1b); color: #fff; box-shadow: 0 4px 12px rgba(185, 28, 28, 0.25); }
   .btn-green { background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; }
   .btn-outline { background: #fff; border: 1.5px solid var(--border); color: var(--text); }
-  input, select { width: 100%; padding: 11px 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 15px; margin-bottom: 10px; outline: none; background: #f8fafc; }
-  input:focus, select:focus { border-color: var(--primary); background: #fff; }
+  input, select, textarea { width: 100%; padding: 11px 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 15px; margin-bottom: 10px; outline: none; background: #f8fafc; }
+  input:focus, select:focus, textarea:focus { border-color: var(--primary); background: #fff; }
   .auth-wrap { min-height: 100vh; background: linear-gradient(145deg, #7f1d1d 0%, #b91c1c 45%, #0f172a 100%); display: flex; align-items: center; justify-content: center; padding: 18px; }
   .auth-card { background: rgba(255, 255, 255, 0.98); width: 100%; max-width: 400px; border-radius: 22px; padding: 26px 22px; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35); border: 1px solid rgba(255,255,255,0.4); }
   .auth-logo { width: 64px; height: 64px; background: linear-gradient(135deg, #dc2626, #7f1d1d); color: #fff; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 32px; margin: 0 auto 12px; box-shadow: 0 8px 20px rgba(185, 28, 28, 0.35); }
@@ -43,7 +46,7 @@
   .pabo { color: var(--primary); }
   .debo { color: var(--green); }
   .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px; }
-  .q-item { background: #fff; padding: 10px 4px; border-radius: 12px; text-align: center; font-size: 11.5px; font-weight: 700; border: 1px solid var(--border); cursor: pointer; }
+  .q-item { background: #fff; padding: 10px 4px; border-radius: 12px; text-align: center; font-size: 11px; font-weight: 700; border: 1px solid var(--border); cursor: pointer; }
   .q-item span { display: block; font-size: 20px; margin-bottom: 4px; }
   .party-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
   .party-row:last-child { border-bottom: none; }
@@ -67,6 +70,7 @@
 </style>
 </head>
 <body>
+<div id="offlineBanner" class="offline-bar hidden">🟠 অফলাইন মোড: আপনি পুরনো হিসাব দেখতে পারবেন (নতুন এন্ট্রি করতে ইন্টারনেট চালু করুন)</div>
 <!-- Premium Auth Screen -->
 <div id="authScreen" class="auth-wrap hidden">
   <div class="auth-card">
@@ -82,6 +86,7 @@
     </div>
     <p id="toggleAuthTxt" style="text-align:center; margin-top:16px; font-size:13.5px; color:var(--primary); font-weight:700; cursor:pointer;" onclick="toggleAuthMode()">নতুন অ্যাকাউন্ট খুলতে এখানে ক্লিক করুন</p>
     <p style="text-align:center; margin-top:10px; font-size:13px; color:var(--muted); cursor:pointer;" onclick="openModal('forgotModal')">🔑 PIN ভুলে গেছেন? (Forgot PIN)</p>
+    <button class="btn btn-green" style="margin-top:14px; font-size:13px;" onclick="installPwaApp()">📲 Install AmarKhata App</button>
   </div>
 </div>
 
@@ -89,15 +94,15 @@
 <div id="appScreen" class="hidden">
   <div class="biz-bar">
     <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:0;">
-      <select id="bizSelect" class="biz-select" style="margin:0; padding:0; max-width:155px; text-overflow:ellipsis;" onchange="changeBiz()"></select>
+      <select id="bizSelect" class="biz-select" style="margin:0; padding:0; max-width:140px; text-overflow:ellipsis;" onchange="changeBiz()"></select>
       <span id="topPlan" class="plan-badge" style="white-space:nowrap;">Free</span>
     </div>
     <div style="display:flex; align-items:center; gap:6px;">
+      <div class="inbox-pill" onclick="installPwaApp()" title="অ্যাপ ইনস্টল করুন">📲</div>
       <div class="inbox-pill" onclick="openInboxModal()" title="অফার ইনবক্স">🔔<span id="inboxDot" class="inbox-dot hidden"></span></div>
       <div class="bal-pill" style="white-space:nowrap;" onclick="openModal('depositModal')">💳 <span id="topBal">0</span> ৳</div>
     </div>
   </div>
-
   <!-- Tab 1: Tally Home -->
   <div id="tab-tally">
     <div class="card" style="background:linear-gradient(135deg,#b91c1c,#7f1d1d); color:#fff; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openModal('depositModal')">
@@ -120,16 +125,23 @@
     </div>
 
     <div class="quick-grid">
-      <div class="q-item" onclick="openModal('bizModal')"><span>📒</span>মাল্টি ব্যবসা</div>
-      <div class="q-item" onclick="openModal('smsBuyModal')"><span>💬</span>টালি-মেসেজ</div>
-      <div class="q-item" onclick="openBackupModal()"><span>☁️</span>ডাটা ব্যাকআপ</div>
+      <div class="q-item" onclick="openModal('bizModal')"><span>📒</span>নতুন ব্যবসা</div>
+      <div class="q-item" onclick="openModal('stockModal')"><span>📦</span>স্টক হিসাব</div>
+      <div class="q-item" onclick="openModal('notesModal')"><span>📝</span>ডেইলি Notes</div>
+      <div class="q-item" onclick="openGroupTagadaModal()"><span>📢</span>গ্রুপ তাগাদা</div>
+      <div class="q-item" onclick="openModal('smsBuyModal')"><span>💬</span>মেসেজ কিনুন</div>
+      <div class="q-item" onclick="openBackupModal()"><span>☁️</span>ব্যাকআপ ডাটা</div>
       <div class="q-item" onclick="switchTab('menu')"><span>👑</span>গোল্ড প্ল্যান</div>
+      <div class="q-item" onclick="installPwaApp()"><span>📲</span>App ডাউনলোড</div>
     </div>
 
     <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h3 style="font-size:15px;">কাস্টমার / সাপ্লায়ার তালিকা</h3>
-        <button style="background:var(--primary); color:#fff; border:none; padding:6px 12px; border-radius:8px; font-size:12.5px; font-weight:700;" onclick="openModal('addPartyModal')">+ নতুন কাস্টমার</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:6px;">
+        <h3 style="font-size:14.5px;">কাস্টমার তালিকা</h3>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button id="privacyToggleBtn" style="background:#f1f5f9; color:#0f172a; border:1px solid #cbd5e1; padding:6px 9px; border-radius:8px; font-size:11.5px; font-weight:800; cursor:pointer;" onclick="togglePrivacyMode()">👁️ টাকা লুকান</button>
+          <button style="background:var(--primary); color:#fff; border:none; padding:6px 10px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer;" onclick="openModal('addPartyModal')">+ নতুন কাস্টমার</button>
+        </div>
       </div>
       <input type="text" id="searchParty" placeholder="🔍 নাম বা মোবাইল নম্বর দিয়ে খুঁজুন..." oninput="renderParties()">
       <div id="partyList"></div>
@@ -140,13 +152,13 @@
     <div id="cashCbBanner" class="cb-banner hidden">🎁 <span id="cashCbTxt"></span></div>
 
     <div class="summary-grid" style="margin-bottom:0;">
-      <div class="sum-box">
+      <div class="sum-box" onclick="togglePrivacyMode()" style="cursor:pointer;">
         <div id="totPabo" class="num pabo">0 ৳</div>
-        <div style="font-size:12px; color:var(--muted);">মোট পাবো (বাকি)</div>
+        <div style="font-size:12px; color:var(--muted);">মোট পাবো (বাকি) 👁️</div>
       </div>
-      <div class="sum-box">
+      <div class="sum-box" onclick="togglePrivacyMode()" style="cursor:pointer;">
         <div id="totDebo" class="num debo">0 ৳</div>
-        <div style="font-size:12px; color:var(--muted);">মোট দেবো (দেনা)</div>
+        <div style="font-size:12px; color:var(--muted);">মোট দেবো (দেনা) 👁️</div>
       </div>
     </div>
 
@@ -174,7 +186,6 @@
       <button class="btn btn-red" style="margin-top:12px;" onclick="openModal('depositModal')">QR পেমেন্ট করে TrxID সাবমিট করুন</button>
     </div>
   </div>
-
   <!-- Tab 4: Mobile Recharge -->
   <div id="tab-recharge" class="hidden">
     <div id="recCbBanner" class="cb-banner hidden">🎁 <span id="recCbTxt"></span></div>
@@ -266,7 +277,8 @@
 
     <div class="card">
       <h3 style="font-size:15px; margin-bottom:10px;">🎧 সাপোর্ট ও অ্যাপ ডাউনলোড</h3>
-      <a id="apkLinkBtn" href="https://t.me/AmarKhataApp/4" target="_blank" style="display:block; text-decoration:none; margin-bottom:8px;"><button class="btn btn-green">📲 Download / Open Android App</button></a>
+      <button class="btn btn-green" style="margin-bottom:8px;" onclick="installPwaApp()">📲 Install / Download App (Browser)</button>
+      <a id="apkLinkBtn" href="https://t.me/AmarKhataApp/4" target="_blank" style="display:block; text-decoration:none; margin-bottom:8px;"><button class="btn btn-outline">📦 Download APK (Telegram)</button></a>
       <a href="https://t.me/ShykatAllinOneBot" target="_blank" style="display:block; text-decoration:none; margin-bottom:8px;"><button class="btn btn-outline">✈ Telegram Official Support</button></a>
       <a href="https://wa.me/+8801871682222" target="_blank" style="display:block; text-decoration:none; margin-bottom:12px;"><button class="btn btn-outline">📞 WhatsApp Support (01871682222)</button></a>
       <button class="btn btn-red" onclick="logoutApp()">লগআউট করুন</button>
@@ -282,6 +294,44 @@
     <div class="nav-btn" id="nav-menu" onclick="switchTab('menu')"><span>☰</span>মেনু</div>
   </div>
 </div>
+<!-- Stock Management Modal -->
+<div id="stockModal" class="modal hidden">
+  <div class="modal-box">
+    <h3 style="margin-bottom:10px;">📦 স্টক হিসাব (Stock Manager)</h3>
+    <input type="text" id="stName" placeholder="পণ্যের নাম (যেমন: চাল / চিনি / তেল)">
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+      <input type="number" id="stQty" placeholder="পরিমাণ">
+      <input type="number" id="stBuy" placeholder="ক্রয় দর">
+      <input type="number" id="stSell" placeholder="বিক্রয় দর">
+    </div>
+    <button class="btn btn-green" style="margin-bottom:12px;" onclick="addStockItem()">+ স্টকে পণ্য যোগ করুন</button>
+    <div id="stockList" style="max-height:240px; overflow-y:auto;"></div>
+    <button class="btn btn-outline" style="margin-top:10px;" onclick="closeModal('stockModal')">বন্ধ করুন</button>
+  </div>
+</div>
+
+<!-- Daily Notes Modal -->
+<div id="notesModal" class="modal hidden">
+  <div class="modal-box">
+    <h3 style="margin-bottom:10px;">📝 ডেইলি বিজনেস নোটস</h3>
+    <input type="text" id="ntTitle" placeholder="নোটের শিরোনাম (যেমন: বাজার লিস্ট)">
+    <textarea id="ntBody" rows="3" placeholder="বিস্তারিত নোট লিখুন..."></textarea>
+    <button class="btn btn-red" style="margin-bottom:12px;" onclick="addNoteItem()">✅ নোট সেভ করুন</button>
+    <div id="notesList" style="max-height:240px; overflow-y:auto;"></div>
+    <button class="btn btn-outline" style="margin-top:10px;" onclick="closeModal('notesModal')">বন্ধ করুন</button>
+  </div>
+</div>
+
+<!-- Group Tagada Modal -->
+<div id="groupTagadaModal" class="modal hidden">
+  <div class="modal-box">
+    <h3 style="margin-bottom:8px;">📢 গ্রুপ তাগাদা (বকেয়া তালিকা)</h3>
+    <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">যাদের কাছে টাকা পাবেন তাদের সরাসরি তাগাদা পাঠান:</p>
+    <div id="groupTagadaList" style="max-height:300px; overflow-y:auto;"></div>
+    <button class="btn btn-outline" style="margin-top:10px;" onclick="closeModal('groupTagadaModal')">বন্ধ করুন</button>
+  </div>
+</div>
+
 <!-- Modal: Offer & Notice Inbox -->
 <div id="inboxModal" class="modal hidden">
   <div class="modal-box">
@@ -290,19 +340,17 @@
     <button class="btn btn-outline" style="margin-top:10px;" onclick="closeModal('inboxModal')">বন্ধ করুন</button>
   </div>
 </div>
-
 <!-- Modal: Data Backup Status -->
 <div id="backupModal" class="modal hidden">
   <div class="modal-box" style="text-align:center;">
     <h3 style="margin-bottom:14px; font-size:17px;">☁️ ডাটা ব্যাকআপ স্ট্যাটাস</h3>
     <div style="width:76px; height:76px; background:#dcfce7; color:#15803d; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:38px; margin:0 auto 12px; box-shadow:0 6px 16px rgba(21,128,61,0.2);">✓</div>
-    <p style="font-size:15px; font-weight:700; color:var(--text); margin-bottom:6px;">সব ডাটা ব্যাকআপ নেয়া আছে।</p>
-    <p style="font-size:12px; color:var(--muted); margin-bottom:14px;">সাইলেন্ট অটো ব্যাকআপ প্রতি ১০ মিনিট পরপর ক্লাউডে সংরক্ষিত হয়।</p>
+    <p style="font-size:15px; font-weight:700; color:var(--text); margin-bottom:6px;">সব ডাটা অফলাইন ও ক্লাউডে নিরাপদ আছে।</p>
     <div style="background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:14px;">
       <div style="font-size:12px; color:var(--muted);">সর্বশেষ ব্যাকআপঃ</div>
       <div id="lastBackupTime" style="font-size:15px; font-weight:800; color:var(--green); margin-top:3px;">এখনই আপডেট হয়েছে</div>
     </div>
-    <button class="btn btn-green" style="margin-bottom:8px;" onclick="triggerManualBackup()">🔄 এখনই ডাটা ব্যাকআপ করুন</button>
+    <button class="btn btn-green" style="margin-bottom:8px;" onclick="triggerManualBackup()">🔄 এখনই ডাটা সিঙ্ক করুন</button>
     <button class="btn btn-outline" onclick="closeModal('backupModal')">বন্ধ করুন</button>
   </div>
 </div>
@@ -379,7 +427,6 @@
       </div>
     </div>
 
-    <p style="font-size:11.5px; color:var(--muted); margin-bottom:6px;">💡 যেকোনো লেনদেন এডিট বা তারিখ পরিবর্তন করতে তার ওপর ট্যাপ করুন:</p>
     <div style="max-height:220px; overflow-y:auto;">
       <table class="tx-table">
         <thead><tr><th>তারিখ ও বিবরণ</th><th style="text-align:right;">দিলাম</th><th style="text-align:right;">পেলাম</th></tr></thead>
@@ -389,16 +436,12 @@
     <button class="btn btn-outline" style="margin-top:10px;" onclick="closeModal('partyModal')">বন্ধ করুন</button>
   </div>
 </div>
-
 <!-- Modal: Edit / Delete Transaction -->
 <div id="editTxModal" class="modal hidden">
   <div class="modal-box">
     <h3 style="margin-bottom:10px;">✏️ লেনদেন এডিট / ডিলিট</h3>
-    <label style="font-size:12px; color:var(--muted);">টাকার পরিমাণ (৳)</label>
     <input type="number" id="editTxAmt" placeholder="টাকার পরিমাণ">
-    <label style="font-size:12px; color:var(--muted);">বিবরণ / নোট</label>
     <input type="text" id="editTxNote" placeholder="বিবরণ লিখুন">
-    <label style="font-size:12px; color:var(--muted);">তারিখ পরিবর্তন (Custom Date)</label>
     <input type="date" id="editTxDate">
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
       <button class="btn btn-green" onclick="saveEditedTx()">✅ আপডেট করুন</button>
@@ -407,11 +450,12 @@
     <button class="btn btn-outline" onclick="closeModal('editTxModal')">বন্ধ করুন</button>
   </div>
 </div>
+
 <!-- Modal: Tagada SMS -->
 <div id="tagadaModal" class="modal hidden">
   <div class="modal-box">
     <h3 style="margin-bottom:8px;">🔔 তাগাদা পাঠাই</h3>
-    <textarea id="tagadaTxt" rows="4" style="width:100%; padding:10px; border-radius:10px; border:1.5px solid var(--border); font-size:14px; margin-bottom:10px;"></textarea>
+    <textarea id="tagadaTxt" rows="4"></textarea>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
       <button class="btn btn-red" onclick="sendTallySms()">✉ টালি-মেসেজ (<span id="tagadaSmsCnt">0</span>)</button>
       <button class="btn btn-green" onclick="shareTagadaWhatsapp()">📤 শেয়ার করি</button>
@@ -453,7 +497,6 @@
 <div id="depositModal" class="modal hidden">
   <div class="modal-box">
     <h3 style="margin-bottom:6px;">💳 ওয়ালেটে টাকা যোগ করুন (০% চার্জ)</h3>
-    <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">নিচের নম্বরে Send Money / Payment করে TrxID দিন:</p>
     <select id="depMethod">
       <option value="bKash Merchant">bKash Merchant (01609471814)</option>
       <option value="Nagad Personal">Nagad Personal (01871152122)</option>
@@ -508,7 +551,6 @@
 <div id="forgotModal" class="modal hidden">
   <div class="modal-box">
     <h3 style="margin-bottom:6px;">🔐 PIN রিসেট রিকোয়েস্ট</h3>
-    <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">আপনার রেজিস্টার্ড মোবাইল নম্বর ও User ID দিয়ে নতুন PIN সেট করুন:</p>
     <input type="tel" id="fpPhone" placeholder="রেজিস্টার্ড মোবাইল নম্বর">
     <input type="text" id="fpUid" placeholder="User ID (যেমন: AK123456)">
     <input type="password" id="fpNewPin" placeholder="নতুন ৪-৬ সংখ্যার PIN দিন">
@@ -539,6 +581,60 @@ let CUR_PARTY = null;
 let CUR_TX = null;
 let CASH_TYPE = 'in';
 let PACK_CAT = 'amount';
+let HIDE_AMOUNTS = localStorage.getItem('ak_hide_amt') === '1';
+let UNHIDDEN_IDS = new Set();
+let DEFERRED_PROMPT = null;
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/static/sw.js').catch(() => {});
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  DEFERRED_PROMPT = e;
+});
+
+async function installPwaApp() {
+  if (DEFERRED_PROMPT) {
+    DEFERRED_PROMPT.prompt();
+    await DEFERRED_PROMPT.userChoice;
+    DEFERRED_PROMPT = null;
+  } else {
+    await akAlert('📲 ব্রাউজারের ডানপাশের থ্রি-ডট (⋮) মেনুতে ক্লিক করে "Add to Home Screen" বা "Install App" চাপলেই AmarKhata অ্যাপটি ফোনে ইনস্টল হয়ে যাবে!');
+  }
+}
+
+function updateNetworkBanner() {
+  const bar = document.getElementById('offlineBanner');
+  if (bar) bar.classList.toggle('hidden', navigator.onLine);
+}
+window.addEventListener('online', updateNetworkBanner);
+window.addEventListener('offline', updateNetworkBanner);
+
+async function requireOnline() {
+  if (!navigator.onLine) {
+    await akAlert('🟠 আপনি এখন অফলাইনে আছেন! অফলাইন থেকে শুধু পুরনো হিসাব দেখা যাবে—নতুন এন্ট্রি বা পরিবর্তন করতে ইন্টারনেট চালু করুন।');
+    return false;
+  }
+  return true;
+}
+
+function togglePrivacyMode() {
+  HIDE_AMOUNTS = !HIDE_AMOUNTS;
+  UNHIDDEN_IDS.clear();
+  localStorage.setItem('ak_hide_amt', HIDE_AMOUNTS ? '1' : '0');
+  updatePrivacyUI();
+  renderParties();
+}
+
+function updatePrivacyUI() {
+  const btn = document.getElementById('privacyToggleBtn');
+  if (btn) btn.innerText = HIDE_AMOUNTS ? '🙈 টাকা দেখান' : '👁️ টাকা লুকান';
+  if (DATA) {
+    document.getElementById('totPabo').innerText = HIDE_AMOUNTS ? '•••• ৳' : (DATA.total_pabo + ' ৳');
+    document.getElementById('totDebo').innerText = HIDE_AMOUNTS ? '•••• ৳' : (DATA.total_debo + ' ৳');
+  }
+}
 
 function akAlert(msg) {
   return new Promise(resolve => {
@@ -546,10 +642,7 @@ function akAlert(msg) {
     document.getElementById('akCancelBtn').classList.add('hidden');
     document.getElementById('akDialogBtns').style.gridTemplateColumns = '1fr';
     openModal('akDialogModal');
-    document.getElementById('akOkBtn').onclick = () => {
-      closeModal('akDialogModal');
-      resolve(true);
-    };
+    document.getElementById('akOkBtn').onclick = () => { closeModal('akDialogModal'); resolve(true); };
   });
 }
 
@@ -559,23 +652,15 @@ function akConfirm(msg) {
     document.getElementById('akCancelBtn').classList.remove('hidden');
     document.getElementById('akDialogBtns').style.gridTemplateColumns = '1fr 1fr';
     openModal('akDialogModal');
-    document.getElementById('akOkBtn').onclick = () => {
-      closeModal('akDialogModal');
-      resolve(true);
-    };
-    document.getElementById('akCancelBtn').onclick = () => {
-      closeModal('akDialogModal');
-      resolve(false);
-    };
+    document.getElementById('akOkBtn').onclick = () => { closeModal('akDialogModal'); resolve(true); };
+    document.getElementById('akCancelBtn').onclick = () => { closeModal('akDialogModal'); resolve(false); };
   });
 }
 
 window.onload = () => {
-  if (UID) {
-    loadDashboard();
-  } else {
-    document.getElementById('authScreen').classList.remove('hidden');
-  }
+  updateNetworkBanner();
+  if (UID) loadDashboard();
+  else document.getElementById('authScreen').classList.remove('hidden');
 };
 
 function toggleAuthMode() {
@@ -586,6 +671,7 @@ function toggleAuthMode() {
 }
 
 async function submitAuth() {
+  if (!(await requireOnline())) return;
   const res = await fetch('/api/auth', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
@@ -617,46 +703,9 @@ function switchTab(t) {
     document.getElementById('nav-' + x).classList.toggle('active', x === t);
   });
 }
-
-function openInboxModal() {
-  document.getElementById('inboxDot').classList.add('hidden');
-  if (DATA && DATA.notices && DATA.notices.length) {
-    localStorage.setItem('ak_last_notice', DATA.notices[0].id);
-  }
-  const el = document.getElementById('inboxList');
-  if (!DATA || !DATA.notices || !DATA.notices.length) {
-    el.innerHTML = '<p style="text-align:center; color:var(--muted); padding:20px 0; font-size:13px;">ইনবক্সে কোনো নতুন অফার বা নোটিশ নেই</p>';
-  } else {
-    el.innerHTML = DATA.notices.map(n => `<div style="background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:8px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-        <strong style="font-size:14px; color:var(--primary);">${n.title}</strong>
-        <span style="font-size:11px; color:var(--muted);">${n.date}</span>
-      </div>
-      <p style="font-size:13px; color:var(--text); line-height:1.45;">${n.body}</p>
-    </div>`).join('');
-  }
-  openModal('inboxModal');
-}
-
-function openBackupModal() {
-  const nowStr = new Date().toLocaleString('bn-BD', { day: '2-digit', month: 'long', hour: '2-digit', minute: '2-digit' });
-  document.getElementById('lastBackupTime').innerText = nowStr + ' (ক্লাউড সিঙ্কড)';
-  openModal('backupModal');
-}
-
-async function triggerManualBackup() {
-  const nowStr = new Date().toLocaleString('bn-BD', { day: '2-digit', month: 'long', hour: '2-digit', minute: '2-digit' });
-  document.getElementById('lastBackupTime').innerText = nowStr + ' (সফলভাবে ব্যাকআপ সম্পন্ন)';
-  await akAlert('✅ আপনার সব হিসাব ও ডাটা ক্লাউডে নিরাপদে ব্যাকআপ নেওয়া হয়েছে!');
-}
-async function loadDashboard() {
-  const url = CUR_BIZ ? `/api/dashboard/${UID}?biz_id=${CUR_BIZ}` : `/api/dashboard/${UID}`;
-  const res = await fetch(url);
-  const d = await res.json();
-  if (!d.ok) return logoutApp();
+function applyDashboardData(d) {
   DATA = d;
   CUR_BIZ = d.active_biz;
-
   document.getElementById('authScreen').classList.add('hidden');
   document.getElementById('appScreen').classList.remove('hidden');
 
@@ -664,11 +713,9 @@ async function loadDashboard() {
   document.getElementById('recBal').innerText = d.user.balance;
   document.getElementById('recUid').innerText = d.user.id;
   document.getElementById('topPlan').innerText = d.user.plan;
-  document.getElementById('totPabo').innerText = d.total_pabo + ' ৳';
-  document.getElementById('totDebo').innerText = d.total_debo + ' ৳';
   document.getElementById('cashBal').innerText = d.cash_bal + ' ৳';
+  updatePrivacyUI();
 
-  // Cashback Banner Toggle (Controlled from Telegram Bot)
   if (d.cb_active && d.cb_rate > 0) {
     const per1000 = Math.round(d.cb_rate * 10 * 100) / 100;
     const msg = `অফার চলছে! মোবাইল রিচার্জে হাজারে ${per1000} টাকা (${d.cb_rate}%) ইনস্ট্যান্ট ক্যাশব্যাক বোনাস!`;
@@ -681,13 +728,8 @@ async function loadDashboard() {
     document.getElementById('recCbBanner').classList.add('hidden');
   }
 
-  // Inbox Unread Red Dot Check
   const lastSeen = parseInt(localStorage.getItem('ak_last_notice') || '0');
-  if (d.notices && d.notices.length && d.notices[0].id > lastSeen) {
-    document.getElementById('inboxDot').classList.remove('hidden');
-  } else {
-    document.getElementById('inboxDot').classList.add('hidden');
-  }
+  document.getElementById('inboxDot').classList.toggle('hidden', !(d.notices && d.notices.length && d.notices[0].id > lastSeen));
 
   document.getElementById('profName').innerText = d.user.name;
   document.getElementById('profPhone').innerText = '📞 ' + d.user.phone;
@@ -712,31 +754,31 @@ async function loadDashboard() {
   renderCashLogs();
   renderPacks();
   renderRecHistory();
+  renderStocks();
+  renderNotes();
 }
 
-function changeBiz() {
-  const val = document.getElementById('bizSelect').value;
-  if (val === 'add_new') {
-    document.getElementById('bizSelect').value = CUR_BIZ;
-    openModal('bizModal');
-    return;
-  }
-  CUR_BIZ = parseInt(val);
-  loadDashboard();
-}
-
-async function checkPinSecurity() {
-  if (DATA && DATA.user.pin_lock) {
-    const p = prompt('🔐 নিরাপত্তা PIN দিন:');
-    if (p !== DATA.user.pin) {
-      await akAlert('❌ ভুল PIN!');
-      return false;
+async function loadDashboard() {
+  const cacheKey = 'ak_dash_cache_' + UID;
+  try {
+    const url = CUR_BIZ ? `/api/dashboard/${UID}?biz_id=${CUR_BIZ}` : `/api/dashboard/${UID}`;
+    const res = await fetch(url);
+    const d = await res.json();
+    if (!d.ok) return logoutApp();
+    localStorage.setItem(cacheKey, JSON.stringify(d));
+    applyDashboardData(d);
+  } catch (e) {
+    const cached = localStorage.getItem(cacheKey);
+    if (cached) {
+      applyDashboardData(JSON.parse(cached));
+    } else {
+      document.getElementById('authScreen').classList.remove('hidden');
     }
   }
-  return true;
 }
 
 function renderParties() {
+  if (!DATA) return;
   const q = document.getElementById('searchParty').value.toLowerCase();
   const list = DATA.parties.filter(p => p.name.toLowerCase().includes(q) || (p.phone && p.phone.includes(q)));
   const el = document.getElementById('partyList');
@@ -746,8 +788,9 @@ function renderParties() {
   }
   el.innerHTML = list.map(p => {
     const isPabo = p.balance >= 0;
-    const bTxt = isPabo ? `পাবো ${p.balance} ৳` : `দেবো ${Math.abs(p.balance)} ৳`;
-    return `<div class="party-row" onclick="openParty(${p.id})">
+    const isHidden = HIDE_AMOUNTS && !UNHIDDEN_IDS.has(p.id);
+    const bTxt = isHidden ? '•••• ৳ 👁️' : (isPabo ? `পাবো ${p.balance} ৳` : `দেবো ${Math.abs(p.balance)} ৳`);
+    return `<div class="party-row" onclick="handlePartyClick(${p.id})">
       <div style="display:flex; align-items:center; gap:10px;">
         <div class="avatar">${p.name.slice(0,2).toUpperCase()}</div>
         <div>
@@ -755,30 +798,143 @@ function renderParties() {
           <div style="font-size:12px; color:var(--muted);">${p.phone || 'নম্বর নেই'} • ${p.type === 'customer' ? 'কাস্টমার' : 'সাপ্লায়ার'}</div>
         </div>
       </div>
-      <div class="${isPabo ? 'pabo' : 'debo'}" style="font-weight:700; font-size:14px;">${bTxt}</div>
+      <div class="${isHidden ? '' : (isPabo ? 'pabo' : 'debo')}" style="font-weight:800; font-size:14px; color:${isHidden ? '#64748b' : ''};">${bTxt}</div>
     </div>`;
   }).join('');
 }
 
-async function saveParty() {
-  const res = await fetch('/api/add_party', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      user_id: UID,
-      biz_id: CUR_BIZ,
-      type: document.getElementById('newPartyType').value,
-      name: document.getElementById('newPartyName').value,
-      phone: document.getElementById('newPartyPhone').value
-    })
-  });
+function handlePartyClick(pid) {
+  if (HIDE_AMOUNTS && !UNHIDDEN_IDS.has(pid)) {
+    UNHIDDEN_IDS.add(pid);
+    renderParties();
+    return;
+  }
+  openParty(pid);
+}
+async function openParty(pid) {
+  CUR_PARTY = DATA.parties.find(p => p.id === pid);
+  if (!CUR_PARTY) return;
+  document.getElementById('pmName').innerText = CUR_PARTY.name + (CUR_PARTY.phone ? ` (${CUR_PARTY.phone})` : '');
+  const isPabo = CUR_PARTY.balance >= 0;
+  document.getElementById('pmBalTxt').innerText = isPabo ? `পাবো ${CUR_PARTY.balance} ৳` : `দেবো ${Math.abs(CUR_PARTY.balance)} ৳`;
+  document.getElementById('pmBalTxt').className = isPabo ? 'pabo' : 'debo';
+  document.getElementById('txCustomDate').value = new Date().toISOString().split('T')[0];
+
+  const txCacheKey = 'ak_party_tx_' + pid;
+  try {
+    const res = await fetch(`/api/party_history/${pid}`);
+    const d = await res.json();
+    localStorage.setItem(txCacheKey, JSON.stringify(d));
+    renderPartyHistoryModal(d);
+  } catch (e) {
+    const cached = localStorage.getItem(txCacheKey);
+    if (cached) renderPartyHistoryModal(JSON.parse(cached));
+  }
+  openModal('partyModal');
+}
+
+function renderPartyHistoryModal(d) {
+  document.getElementById('pmTotDilam').innerText = (d.tot_dilam || 0) + ' ৳';
+  document.getElementById('pmTotPelam').innerText = (d.tot_pelam || 0) + ' ৳';
+  const tbody = document.getElementById('partyTxList');
+  if (!d.logs || !d.logs.length) {
+    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:var(--muted);">কোনো লেনদেন নেই</td></tr>';
+  } else {
+    tbody.innerHTML = d.logs.map(l => {
+      const safeNote = (l.note || '').replace(/'/g, "\\'");
+      return `<tr style="cursor:pointer;" onclick="openEditTx(${l.id}, ${l.amount}, '${safeNote}', '${l.raw_date || ''}')">
+        <td><div style="font-size:12px; font-weight:600;">${l.date} ✏️</div><div style="font-size:11.5px; color:var(--muted);">${l.note || '-'}</div></td>
+        <td class="dilam-col">${l.type === 'dilam' ? l.amount + ' ৳' : '-'}</td>
+        <td class="pelam-col">${l.type === 'pelam' ? l.amount + ' ৳' : '-'}</td>
+      </tr>`;
+    }).join('');
+  }
+}
+
+function renderStocks() {
+  const el = document.getElementById('stockList');
+  if (!el || !DATA) return;
+  const list = DATA.stocks || [];
+  if (!list.length) { el.innerHTML = '<p style="text-align:center; color:var(--muted); font-size:13px;">স্টকে কোনো পণ্য যোগ করা নেই</p>'; return; }
+  el.innerHTML = list.map(s => `<div class="pack-card"><div><strong style="font-size:14px;">${s.name}</strong><div style="font-size:11.5px; color:var(--muted);">ক্রয়: ${s.buy}৳ | বিক্রয়: ${s.sell}৳ • মজুদ: <strong>${s.qty}</strong></div></div><div style="display:flex; gap:5px;"><button onclick="adjustStock(${s.id}, -1)" style="background:#fee2e2; color:#b91c1c; border:none; border-radius:8px; padding:5px 9px; font-weight:800;">-1</button><button onclick="adjustStock(${s.id}, 1)" style="background:#dcfce7; color:#15803d; border:none; border-radius:8px; padding:5px 9px; font-weight:800;">+1</button><button onclick="deleteStock(${s.id})" style="background:#f1f5f9; color:#475569; border:none; border-radius:8px; padding:5px 8px;">🗑️</button></div></div>`).join('');
+}
+
+async function addStockItem() {
+  if (!(await requireOnline())) return;
+  const res = await fetch('/api/stock_tx', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ user_id: UID, biz_id: CUR_BIZ, action: 'add', name: document.getElementById('stName').value, qty: document.getElementById('stQty').value || 0, buy: document.getElementById('stBuy').value || 0, sell: document.getElementById('stSell').value || 0 }) });
   const d = await res.json();
   if (!d.ok) return await akAlert(d.msg);
-  document.getElementById('newPartyName').value = '';
-  document.getElementById('newPartyPhone').value = '';
+  document.getElementById('stName').value = ''; document.getElementById('stQty').value = ''; document.getElementById('stBuy').value = ''; document.getElementById('stSell').value = '';
+  loadDashboard();
+}
+
+async function adjustStock(sid, delta) {
+  if (!(await requireOnline())) return;
+  await fetch('/api/stock_tx', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ user_id: UID, stock_id: sid, action: 'adjust', delta }) });
+  loadDashboard();
+}
+
+async function deleteStock(sid) {
+  if (!(await requireOnline())) return;
+  await fetch('/api/stock_tx', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ user_id: UID, stock_id: sid, action: 'delete' }) });
+  loadDashboard();
+}
+
+function renderNotes() {
+  const el = document.getElementById('notesList');
+  if (!el || !DATA) return;
+  const list = DATA.notes || [];
+  if (!list.length) { el.innerHTML = '<p style="text-align:center; color:var(--muted); font-size:13px;">কোনো নোট লেখা নেই</p>'; return; }
+  el.innerHTML = list.map(n => `<div style="background:#fffbeb; border:1px solid #fde68a; border-radius:12px; padding:10px; margin-bottom:8px;"><div style="display:flex; justify-content:space-between; align-items:center;"><strong style="font-size:13.5px; color:#92400e;">${n.title}</strong><button onclick="deleteNote(${n.id})" style="background:none; border:none; color:#b91c1c; cursor:pointer;">🗑️</button></div><div style="font-size:12.5px; color:#1e293b; margin-top:4px;">${n.content}</div><div style="font-size:10.5px; color:#64748b; margin-top:4px;">${n.date}</div></div>`).join('');
+}
+
+async function addNoteItem() {
+  if (!(await requireOnline())) return;
+  const res = await fetch('/api/note_tx', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ user_id: UID, biz_id: CUR_BIZ, action: 'add', title: document.getElementById('ntTitle').value, content: document.getElementById('ntBody').value }) });
+  const d = await res.json();
+  if (!d.ok) return await akAlert(d.msg);
+  document.getElementById('ntTitle').value = ''; document.getElementById('ntBody').value = '';
+  loadDashboard();
+}
+
+async function deleteNote(nid) {
+  if (!(await requireOnline())) return;
+  await fetch('/api/note_tx', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ user_id: UID, note_id: nid, action: 'delete' }) });
+  loadDashboard();
+}
+
+function openGroupTagadaModal() {
+  const dueList = (DATA ? DATA.parties : []).filter(p => p.balance > 0);
+  const el = document.getElementById('groupTagadaList');
+  el.innerHTML = !dueList.length ? '<p style="text-align:center; color:var(--muted); font-size:13px;">কোনো কাস্টমারের কাছে বাকি পাওনা নেই 🎉</p>' : dueList.map(p => `<div class="pack-card"><div><strong>${p.name}</strong><br><span style="font-size:12px; color:#b91c1c; font-weight:700;">বাকি: ${p.balance} ৳</span></div><button onclick="closeModal('groupTagadaModal'); openParty(${p.id}); setTimeout(openTagadaModal, 150);" style="background:#fef3c7; color:#b45309; border:1px solid #fde68a; border-radius:8px; padding:6px 10px; font-weight:800; font-size:12px;">🔔 তাগাদা</button></div>`).join('');
+  openModal('groupTagadaModal');
+}
+
+function changeBiz() {
+  const val = document.getElementById('bizSelect').value;
+  if (val === 'add_new') { document.getElementById('bizSelect').value = CUR_BIZ; openModal('bizModal'); return; }
+  CUR_BIZ = parseInt(val);
+  loadDashboard();
+}
+
+async function checkPinSecurity() {
+  if (DATA && DATA.user.pin_lock) {
+    const p = prompt('🔐 নিরাপত্তা PIN দিন:');
+    if (p !== DATA.user.pin) { await akAlert('❌ ভুল PIN!'); return false; }
+  }
+  return true;
+}
+
+async function saveParty() {
+  if (!(await requireOnline())) return;
+  const res = await fetch('/api/add_party', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ user_id: UID, biz_id: CUR_BIZ, type: document.getElementById('newPartyType').value, name: document.getElementById('newPartyName').value, phone: document.getElementById('newPartyPhone').value }) });
+  const d = await res.json();
+  if (!d.ok) return await akAlert(d.msg);
+  document.getElementById('newPartyName').value = ''; document.getElementById('newPartyPhone').value = '';
   closeModal('addPartyModal');
   loadDashboard();
 }
+
 function openEditPartyModal() {
   if (!CUR_PARTY) return;
   document.getElementById('epType').value = CUR_PARTY.type || 'customer';
@@ -788,99 +944,29 @@ function openEditPartyModal() {
 }
 
 async function saveEditedParty() {
-  if (!(await checkPinSecurity())) return;
-  const res = await fetch('/api/edit_party', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      user_id: UID,
-      party_id: CUR_PARTY.id,
-      action: 'edit',
-      type: document.getElementById('epType').value,
-      name: document.getElementById('epName').value,
-      phone: document.getElementById('epPhone').value
-    })
-  });
+  if (!(await requireOnline()) || !(await checkPinSecurity())) return;
+  const res = await fetch('/api/edit_party', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ user_id: UID, party_id: CUR_PARTY.id, action: 'edit', type: document.getElementById('epType').value, name: document.getElementById('epName').value, phone: document.getElementById('epPhone').value }) });
   const d = await res.json();
   await akAlert(d.msg);
-  if (d.ok) {
-    closeModal('editPartyModal');
-    await loadDashboard();
-    openParty(CUR_PARTY.id);
-  }
+  if (d.ok) { closeModal('editPartyModal'); await loadDashboard(); openParty(CUR_PARTY.id); }
 }
 
 async function deletePartyProfile() {
-  if (!(await checkPinSecurity())) return;
+  if (!(await requireOnline()) || !(await checkPinSecurity())) return;
   if (!(await akConfirm(`আপনি কি নিশ্চিতভাবে "${CUR_PARTY.name}" এবং তার সব লেনদেন ডিলিট করতে চান?`))) return;
-  const res = await fetch('/api/edit_party', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ user_id: UID, party_id: CUR_PARTY.id, action: 'delete' })
-  });
+  const res = await fetch('/api/edit_party', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ user_id: UID, party_id: CUR_PARTY.id, action: 'delete' }) });
   const d = await res.json();
   await akAlert(d.msg);
-  if (d.ok) {
-    closeModal('editPartyModal');
-    closeModal('partyModal');
-    loadDashboard();
-  }
-}
-
-async function openParty(pid) {
-  CUR_PARTY = DATA.parties.find(p => p.id === pid);
-  if (!CUR_PARTY) return;
-  document.getElementById('pmName').innerText = CUR_PARTY.name + (CUR_PARTY.phone ? ` (${CUR_PARTY.phone})` : '');
-  const isPabo = CUR_PARTY.balance >= 0;
-  document.getElementById('pmBalTxt').innerText = isPabo ? `পাবো ${CUR_PARTY.balance} ৳` : `দেবো ${Math.abs(CUR_PARTY.balance)} ৳`;
-  document.getElementById('pmBalTxt').className = isPabo ? 'pabo' : 'debo';
-
-  document.getElementById('txCustomDate').value = new Date().toISOString().split('T')[0];
-
-  const res = await fetch(`/api/party_history/${pid}`);
-  const d = await res.json();
-  document.getElementById('pmTotDilam').innerText = (d.tot_dilam || 0) + ' ৳';
-  document.getElementById('pmTotPelam').innerText = (d.tot_pelam || 0) + ' ৳';
-
-  const tbody = document.getElementById('partyTxList');
-  if (!d.logs.length) {
-    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:var(--muted);">কোনো লেনদেন নেই</td></tr>';
-  } else {
-    tbody.innerHTML = d.logs.map(l => {
-      const safeNote = (l.note || '').replace(/'/g, "\\'");
-      return `<tr style="cursor:pointer;" onclick="openEditTx(${l.id}, ${l.amount}, '${safeNote}', '${l.raw_date || ''}')">
-        <td>
-          <div style="font-size:12px; font-weight:600;">${l.date} ✏️</div>
-          <div style="font-size:11.5px; color:var(--muted);">${l.note || '-'}</div>
-        </td>
-        <td class="dilam-col">${l.type === 'dilam' ? l.amount + ' ৳' : '-'}</td>
-        <td class="pelam-col">${l.type === 'pelam' ? l.amount + ' ৳' : '-'}</td>
-      </tr>`;
-    }).join('');
-  }
-  openModal('partyModal');
+  if (d.ok) { closeModal('editPartyModal'); closeModal('partyModal'); loadDashboard(); }
 }
 
 async function submitPartyTx(txType) {
-  if (!(await checkPinSecurity())) return;
+  if (!(await requireOnline()) || !(await checkPinSecurity())) return;
   const amt = parseFloat(document.getElementById('txAmt').value);
   const note = document.getElementById('txNote').value;
   const customDate = document.getElementById('txCustomDate').value;
   if (!amt || amt <= 0) return await akAlert('সঠিক টাকার পরিমাণ লিখুন!');
-
-  const res = await fetch('/api/party_tx', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      user_id: UID,
-      biz_id: CUR_BIZ,
-      party_id: CUR_PARTY.id,
-      tx_type: txType,
-      amount: amt,
-      note: note,
-      custom_date: customDate
-    })
-  });
+  const res = await fetch('/api/party_tx', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ user_id: UID, biz_id: CUR_BIZ, party_id: CUR_PARTY.id, tx_type: txType, amount: amt, note, custom_date: customDate }) });
   const d = await res.json();
   if (!d.ok) return await akAlert(d.msg);
   document.getElementById('txAmt').value = '';
@@ -898,7 +984,7 @@ function openEditTx(txId, amt, note, rawDate) {
 }
 
 async function saveEditedTx() {
-  if (!(await checkPinSecurity())) return;
+  if (!(await requireOnline()) || !(await checkPinSecurity())) return;
   const res = await fetch('/api/edit_tx', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
@@ -919,9 +1005,8 @@ async function saveEditedTx() {
     openParty(CUR_PARTY.id);
   }
 }
-
 async function deleteEditedTx() {
-  if (!(await checkPinSecurity())) return;
+  if (!(await requireOnline()) || !(await checkPinSecurity())) return;
   if (!(await akConfirm('আপনি কি নিশ্চিতভাবে এই লেনদেনটি ডিলিট করতে চান?'))) return;
   const res = await fetch('/api/edit_tx', {
     method: 'POST',
@@ -946,6 +1031,7 @@ function openTagadaModal() {
 }
 
 async function sendTallySms() {
+  if (!(await requireOnline())) return;
   const res = await fetch('/api/send_tally_sms', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
@@ -965,36 +1051,25 @@ async function sendTallySms() {
 }
 async function shareTextSafe(titleStr, rawTxt) {
   if (navigator.share) {
-    try {
-      await navigator.share({ title: titleStr, text: rawTxt });
-      return;
-    } catch (e) {}
+    try { await navigator.share({ title: titleStr, text: rawTxt }); return; } catch (e) {}
   }
   try {
     await navigator.clipboard.writeText(rawTxt);
-    await akAlert('✅ মেসেজটি কপি হয়েছে! এখন WhatsApp বা মেসেঞ্জারে পেস্ট করে পাঠিয়ে দিন।');
-  } catch (err) {
-    window.location.href = 'https://whatsapp.com' + encodeURIComponent(rawTxt);
-  }
+    await akAlert('✅ মেসেজটি কপি হয়েছে!');
+  } catch (err) {}
 }
 
-function shareTagadaWhatsapp() {
-  const rawTxt = document.getElementById('tagadaTxt').value;
-  shareTextSafe('AmarKhata তাগাদা', rawTxt);
-}
-
+function shareTagadaWhatsapp() { shareTextSafe('AmarKhata তাগাদা', document.getElementById('tagadaTxt').value); }
 function openReportModal() { openModal('reportModal'); }
 
 function downloadPartyPdf() {
-  const s = document.getElementById('repStart').value;
-  const e = document.getElementById('repEnd').value;
+  const s = document.getElementById('repStart').value, e = document.getElementById('repEnd').value;
   window.open('/api/download_pdf/' + CUR_PARTY.id + '?start=' + s + '&end=' + e, '_blank');
 }
 
 function sharePartyReport() {
   const bTxt = CUR_PARTY.balance >= 0 ? 'পাবো ' + CUR_PARTY.balance + ' ৳' : 'দেবো ' + Math.abs(CUR_PARTY.balance) + ' ৳';
-  const rawTxt = '📕 ' + DATA.user.name + ' - হিসাব রিপোর্ট\nকাস্টমার: ' + CUR_PARTY.name + '\nবর্তমান ব্যালেন্স: ' + bTxt + '\n(AmarKhata অ্যাপ থেকে তৈরি)';
-  shareTextSafe('AmarKhata হিসাব রিপোর্ট', rawTxt);
+  shareTextSafe('AmarKhata হিসাব রিপোর্ট', '📕 ' + DATA.user.name + '\nকাস্টমার: ' + CUR_PARTY.name + '\nবর্তমান ব্যালেন্স: ' + bTxt);
 }
 
 function renderCashLogs() {
@@ -1004,28 +1079,19 @@ function renderCashLogs() {
     return;
   }
   el.innerHTML = DATA.cash_logs.map(l => `<div class="party-row" style="cursor:default;">
-    <div>
-      <div style="font-weight:600; font-size:14px;">${l.note || (l.type === 'in' ? 'ক্যাশ ইন' : 'ক্যাশ আউট')}</div>
-      <div style="font-size:11.5px; color:var(--muted);">${l.date}</div>
-    </div>
+    <div><div style="font-weight:600; font-size:14px;">${l.note || (l.type === 'in' ? 'ক্যাশ ইন' : 'ক্যাশ আউট')}</div><div style="font-size:11.5px; color:var(--muted);">${l.date}</div></div>
     <div class="${l.type === 'in' ? 'debo' : 'pabo'}" style="font-weight:700;">${l.type === 'in' ? '+' : '-'}${l.amount} ৳</div>
   </div>`).join('');
 }
 
 function openCashModal(t) {
   CASH_TYPE = t;
-  const noteInp = document.getElementById('cashNote');
-  if (t === 'in') {
-    document.getElementById('cashModalTitle').innerText = '+ ক্যাশ ইন (বেচা / জমা)';
-    noteInp.placeholder = 'বিবরণ (যেমন: আজকের নগদ বিক্রি / বকেয়া আদায়)';
-  } else {
-    document.getElementById('cashModalTitle').innerText = '- ক্যাশ আউট (খরচ)';
-    noteInp.placeholder = 'বিবরণ (যেমন: দোকান ভাড়া / বিদ্যুৎ বিল / মাল ক্রয়)';
-  }
+  document.getElementById('cashModalTitle').innerText = t === 'in' ? '+ ক্যাশ ইন (বেচা / জমা)' : '- ক্যাশ আউট (খরচ)';
   openModal('cashModal');
 }
 
 async function saveCashTx() {
+  if (!(await requireOnline())) return;
   const res = await fetch('/api/cash_tx', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
@@ -1044,8 +1110,8 @@ async function saveCashTx() {
   closeModal('cashModal');
   loadDashboard();
 }
-
 async function saveBusiness() {
+  if (!(await requireOnline())) return;
   const res = await fetch('/api/add_business', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
@@ -1078,26 +1144,14 @@ function renderPacks() {
     el.innerHTML = '<p style="text-align:center; color:var(--muted); font-size:13px; padding:12px 0;">এই ক্যাটাগরিতে কোনো অফার নেই</p>';
     return;
   }
-  el.innerHTML = list.map(p => `<div class="pack-card">
-    <div>
-      <div style="font-weight:700; font-size:14px;">${p.title}</div>
-      <div style="font-size:12px; color:var(--muted);">🕒 মেয়াদ: ${p.val}</div>
-    </div>
-    <div class="price-tag" onclick="buyPack(${p.price}, '${p.title.replace(/'/g, "\\'")}')">৳ ${p.price}</div>
-  </div>`).join('');
+  el.innerHTML = list.map(p => `<div class="pack-card"><div><div style="font-weight:700; font-size:14px;">${p.title}</div><div style="font-size:12px; color:var(--muted);">🕒 মেয়াদ: ${p.val}</div></div><div class="price-tag" onclick="buyPack(${p.price}, '${p.title.replace(/'/g, "\\'")}')">৳ ${p.price}</div></div>`).join('');
 }
 
-async function submitDirectRecharge() {
-  const amt = parseInt(document.getElementById('recAmt').value);
-  await sendRechargeReq(amt, 'Direct Amount Recharge');
-}
-
-async function buyPack(price, title) {
-  if (!(await akConfirm(`আপনি কি ${price} টাকায় "${title}" অফারটি কিনতে চান?`))) return;
-  await sendRechargeReq(price, title);
-}
+async function submitDirectRecharge() { await sendRechargeReq(parseInt(document.getElementById('recAmt').value), 'Direct Amount Recharge'); }
+async function buyPack(price, title) { if (await akConfirm(`আপনি কি ${price} টাকায় "${title}" অফারটি কিনতে চান?`)) await sendRechargeReq(price, title); }
 
 async function sendRechargeReq(amt, packTitle) {
+  if (!(await requireOnline())) return;
   const res = await fetch('/api/recharge', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
@@ -1111,10 +1165,7 @@ async function sendRechargeReq(amt, packTitle) {
   });
   const d = await res.json();
   await akAlert(d.msg);
-  if (d.ok) {
-    document.getElementById('recAmt').value = '';
-    loadDashboard();
-  }
+  if (d.ok) { document.getElementById('recAmt').value = ''; loadDashboard(); }
 }
 
 function renderRecHistory() {
@@ -1123,20 +1174,10 @@ function renderRecHistory() {
     el.innerHTML = '<p style="text-align:center; color:var(--muted); font-size:13px;">কোনো রিচার্জ হিস্ট্রি নেই</p>';
     return;
   }
-  el.innerHTML = DATA.recharges.map(r => {
-    const cbBadge = (r.cb && r.cb > 0) ? `<div style="font-size:11px; color:#15803d; font-weight:700; margin-top:2px;">🎁 +${r.cb}৳ ক্যাশব্যাক</div>` : '';
-    return `<div class="party-row" style="cursor:default;">
-      <div>
-        <div style="font-weight:700; font-size:13.5px;">${r.op} - ${r.num} (${r.amt} ৳)</div>
-        <div style="font-size:11.5px; color:var(--muted);">${r.pack} • ${r.date}</div>
-        ${cbBadge}
-      </div>
-      <span class="plan-badge" style="background:${r.status==='Success'?'#dcfce7':(r.status==='Cancelled'?'#fee2e2':'#fef3c7')}; color:${r.status==='Success'?'#15803d':(r.status==='Cancelled'?'#b91c1c':'#b45309')};">${r.status}</span>
-    </div>`;
-  }).join('');
+  el.innerHTML = DATA.recharges.map(r => `<div class="party-row" style="cursor:default;"><div><div style="font-weight:700; font-size:13.5px;">${r.op} - ${r.num} (${r.amt} ৳)</div><div style="font-size:11.5px; color:var(--muted);">${r.pack} • ${r.date}</div></div><span class="plan-badge">${r.status}</span></div>`).join('');
 }
-
 async function submitDeposit() {
+  if (!(await requireOnline())) return;
   const res = await fetch('/api/deposit', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
@@ -1149,76 +1190,55 @@ async function submitDeposit() {
   });
   const d = await res.json();
   await akAlert(d.msg);
-  if (d.ok) {
-    document.getElementById('depAmt').value = '';
-    document.getElementById('depTrx').value = '';
-    closeModal('depositModal');
-  }
+  if (d.ok) { document.getElementById('depAmt').value = ''; document.getElementById('depTrx').value = ''; closeModal('depositModal'); }
 }
 
 async function buySub(tier) {
+  if (!(await requireOnline())) return;
   if (!(await akConfirm('আপনি কি এই Gold সাবস্ক্রিপশন প্যাকটি কিনতে চান?'))) return;
-  const res = await fetch('/api/buy_sub', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ user_id: UID, tier: tier })
-  });
+  const res = await fetch('/api/buy_sub', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ user_id: UID, tier }) });
   const d = await res.json();
   await akAlert(d.msg);
   if (d.ok) loadDashboard();
 }
 
 async function buySms(qty) {
+  if (!(await requireOnline())) return;
   if (!(await akConfirm(`আপনি কি ${qty}টি টালি-মেসেজ কিনতে চান?`))) return;
-  const res = await fetch('/api/buy_sms', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ user_id: UID, qty: qty })
-  });
+  const res = await fetch('/api/buy_sms', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ user_id: UID, qty }) });
   const d = await res.json();
   await akAlert(d.msg);
   if (d.ok) loadDashboard();
 }
 
+function openInboxModal() {
+  document.getElementById('inboxDot').classList.add('hidden');
+  if (DATA && DATA.notices && DATA.notices.length) localStorage.setItem('ak_last_notice', DATA.notices[0].id);
+  const el = document.getElementById('inboxList');
+  el.innerHTML = (!DATA || !DATA.notices || !DATA.notices.length) ? '<p style="text-align:center; color:var(--muted); padding:20px 0; font-size:13px;">ইনবক্সে কোনো নতুন অফার বা নোটিশ নেই</p>' : DATA.notices.map(n => `<div style="background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:8px;"><strong style="font-size:14px; color:var(--primary);">${n.title}</strong><p style="font-size:13px; margin-top:4px;">${n.body}</p></div>`).join('');
+  openModal('inboxModal');
+}
+
+function openBackupModal() { openModal('backupModal'); }
+async function triggerManualBackup() { await loadDashboard(); await akAlert('✅ সব হিসাব সিঙ্ক ও ব্যাকআপ নেওয়া হয়েছে!'); }
+
 async function togglePinLock() {
-  await fetch('/api/security', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      user_id: UID,
-      action: 'toggle_lock',
-      pin_lock: document.getElementById('pinLockToggle').checked
-    })
-  });
+  if (!(await requireOnline())) return;
+  await fetch('/api/security', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ user_id: UID, action: 'toggle_lock', pin_lock: document.getElementById('pinLockToggle').checked }) });
   loadDashboard();
 }
 
 async function submitChangePin() {
-  const res = await fetch('/api/security', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      user_id: UID,
-      action: 'change_pin',
-      old_pin: document.getElementById('oldPinInp').value,
-      new_pin: document.getElementById('newPinInp').value
-    })
-  });
+  if (!(await requireOnline())) return;
+  const res = await fetch('/api/security', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ user_id: UID, action: 'change_pin', old_pin: document.getElementById('oldPinInp').value, new_pin: document.getElementById('newPinInp').value }) });
   const d = await res.json();
   await akAlert(d.msg);
   if (d.ok) closeModal('changePinModal');
 }
 
 async function submitForgotPin() {
-  const res = await fetch('/api/forgot_pin', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      phone: document.getElementById('fpPhone').value,
-      user_id: document.getElementById('fpUid').value,
-      new_pin: document.getElementById('fpNewPin').value
-    })
-  });
+  if (!(await requireOnline())) return;
+  const res = await fetch('/api/forgot_pin', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ phone: document.getElementById('fpPhone').value, user_id: document.getElementById('fpUid').value, new_pin: document.getElementById('fpNewPin').value }) });
   const d = await res.json();
   await akAlert(d.msg);
   if (d.ok) closeModal('forgotModal');
