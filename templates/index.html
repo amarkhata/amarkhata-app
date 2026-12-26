@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#b91c1c">
 <link rel="manifest" href="/static/manifest.json">
+<link rel="icon" type="image/png" href="/static/logo.png">
+<link rel="apple-touch-icon" href="/static/logo.png">
 <title>AmarKhata - ডিজিটাল টালিখাতা ও রিচার্জ</title>
 <style>
   :root {
@@ -74,7 +76,7 @@
 <!-- Premium Auth Screen -->
 <div id="authScreen" class="auth-wrap hidden">
   <div class="auth-card">
-    <div class="auth-logo">📕</div>
+<img src="/static/logo.png" alt="AmarKhata Logo" style="width:72px; height:72px; border-radius:18px; display:block; margin:0 auto 12px; box-shadow:0 8px 20px rgba(185, 28, 28, 0.35);">
     <h2 style="text-align:center; color:var(--text); font-size:22px; font-weight:800; margin-bottom:4px;">আমারখাতা (AmarKhata)</h2>
     <p style="text-align:center; color:var(--muted); font-size:13px; margin-bottom:18px;">ডিজিটাল বাকি হিসাব, মোবাইল রিচার্জ ও ওয়ালেট</p>
     <div style="background:#f8fafc; padding:14px; border-radius:14px; border:1px solid var(--border);">
@@ -98,7 +100,6 @@
       <span id="topPlan" class="plan-badge" style="white-space:nowrap;">Free</span>
     </div>
     <div style="display:flex; align-items:center; gap:6px;">
-      <div class="inbox-pill" onclick="installPwaApp()" title="অ্যাপ ইনস্টল করুন">📲</div>
       <div class="inbox-pill" onclick="openInboxModal()" title="অফার ইনবক্স">🔔<span id="inboxDot" class="inbox-dot hidden"></span></div>
       <div class="bal-pill" style="white-space:nowrap;" onclick="openModal('depositModal')">💳 <span id="topBal">0</span> ৳</div>
     </div>
