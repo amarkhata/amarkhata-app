@@ -620,6 +620,18 @@
     </div>
   </div>
 </div>
+<script>
+let UID = localStorage.getItem('ak_uid') || '';
+let AUTH_MODE = 'login';
+let DATA = null;
+let CUR_BIZ = null;
+let CUR_PARTY = null;
+let CUR_TX = null;
+let CASH_TYPE = 'in';
+let PACK_CAT = 'amount';
+let HIDE_AMOUNTS = localStorage.getItem('ak_hide_amt') === '1';
+let UNHIDDEN_IDS = new Set();
+let DEFERRED_PROMPT = null;
 async function handleAkGoogleLogin(response) {
   try {
     const base64Url = response.credential.split('.')[1];
@@ -662,19 +674,6 @@ async function linkOrBackupGmail() {
   const body = encodeURIComponent(`AmarKhata হিসাব ব্যাকআপ\nমোট পাবো: ${DATA.total_pabo} ৳ | মোট দেবো: ${DATA.total_debo} ৳ | ক্যাশব্যালেন্স: ${DATA.cash_bal} ৳\n\nকাস্টমার তালিকা:\n${lines}`);
   window.open(`mailto:${mail}?subject=${sub}&body=${body}`, '_blank');
 }
-
-<script>
-let UID = localStorage.getItem('ak_uid') || '';
-let AUTH_MODE = 'login';
-let DATA = null;
-let CUR_BIZ = null;
-let CUR_PARTY = null;
-let CUR_TX = null;
-let CASH_TYPE = 'in';
-let PACK_CAT = 'amount';
-let HIDE_AMOUNTS = localStorage.getItem('ak_hide_amt') === '1';
-let UNHIDDEN_IDS = new Set();
-let DEFERRED_PROMPT = null;
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js', { scope: '/' }).then((reg) => reg.update()).catch(() => {});
