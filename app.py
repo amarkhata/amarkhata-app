@@ -309,6 +309,31 @@ self.addEventListener('fetch', (e) => {
     resp.headers['Cache-Control'] = 'no-cache'
     return resp
 
+@app.route('/privacy')
+def ak_privacy_policy():
+    return """<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacy Policy - AmarKhata</title>
+<style>body{font-family:sans-serif;max-width:720px;margin:30px auto;padding:0 16px;line-height:1.6;color:#1e293b}h1{color:#b91c1c}</style></head>
+<body>
+<h1>Privacy Policy - AmarKhata</h1>
+<p><strong>Effective Date:</strong> December 2026</p>
+<p>AmarKhata is a digital ledger and business management app. We collect your business name, phone number, or email solely to maintain and back up your customer due records, cashbook entries, and stock inventory securely.</p>
+<p><strong>Data Security:</strong> Your financial ledger data is never sold or shared with third parties. You can edit or delete customer entries anytime inside the app. Contact: <strong>amarnote27@gmail.com</strong>.</p>
+</body></html>"""
+
+@app.route('/.well-known/assetlinks.json')
+def ak_asset_links():
+    sha256_fp = os.environ.get("SHA256_FINGERPRINT", "REPLACE_WITH_PWABUILDER_SHA256")
+    return jsonify([{
+        "relation": ["delegate_permission/common.handle_all_urls"],
+        "target": {
+            "namespace": "android_app",
+            "package_name": "com.amarkhata.app",
+            "sha256_cert_fingerprints": [sha256_fp]
+        }
+    }])
+
 @app.route('/')
 def index():
     return render_template('index.html', google_client_id=GOOGLE_CLIENT_ID)
