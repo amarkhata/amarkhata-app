@@ -8,6 +8,23 @@
 <link rel="icon" type="image/png" href="/static/logo.png">
 <link rel="apple-touch-icon" href="/static/logo.png">
 <title>AmarKhata - ডিজিটাল টালিখাতা ও রিচার্জ</title>
+<script>
+  if (navigator.onLine) {
+    const gSc = document.createElement('script');
+    gSc.src = 'https://' + 'accounts.' + 'google.com' + '/gsi/client';
+    gSc.async = true; gSc.defer = true;
+    document.head.appendChild(gSc);
+  }
+  window.addEventListener('load', () => {
+    if ('caches' in window) {
+      caches.open('amarkhata-root-v5').then((cache) => {
+        cache.put('/', new Response('<!DOCTYPE html>' + document.documentElement.outerHTML, {
+          headers: { 'Content-Type': 'text/html; charset=utf-8' }
+        }));
+      }).catch(() => {});
+    }
+  });
+</script>
 <style>
   :root {
     --primary: #b91c1c;
@@ -79,6 +96,25 @@
 <img src="/static/logo.png" alt="AmarKhata Logo" style="width:72px; height:72px; border-radius:18px; display:block; margin:0 auto 12px; box-shadow:0 8px 20px rgba(185, 28, 28, 0.35);">
     <h2 style="text-align:center; color:var(--text); font-size:22px; font-weight:800; margin-bottom:4px;">আমারখাতা (AmarKhata)</h2>
     <p style="text-align:center; color:var(--muted); font-size:13px; margin-bottom:18px;">ডিজিটাল বাকি হিসাব, মোবাইল রিচার্জ ও ওয়ালেট</p>
+        {% if google_client_id %}
+    <div id="g_id_onload"
+         data-client_id="{{ google_client_id }}"
+         data-context="signin"
+         data-ux_mode="popup"
+         data-callback="handleAkGoogleLogin"
+         data-auto_prompt="false">
+    </div>
+    <div class="g_id_signin"
+         data-type="standard"
+         data-shape="pill"
+         data-theme="filled_blue"
+         data-text="continue_with"
+         data-size="large"
+         data-logo_alignment="left"
+         style="display:flex; justify-content:center; margin-bottom:12px;">
+    </div>
+    <div style="text-align:center; font-size:12px; color:#64748b; margin-bottom:10px;">— অথবা মোবাইল নম্বর দিয়ে —</div>
+    {% endif %}
     <div style="background:#f8fafc; padding:14px; border-radius:14px; border:1px solid var(--border);">
       <h3 id="authTitle" style="margin-bottom:12px; font-size:15px; color:var(--primary); text-align:center;">আপনার অ্যাকাউন্টে লগইন করুন</h3>
       <input type="text" id="authName" class="hidden" placeholder="আপনার বা দোকানের নাম">
@@ -274,6 +310,17 @@
         <input type="checkbox" id="pinLockToggle" style="width:22px; height:22px; margin:0;" onchange="togglePinLock()">
       </div>
       <button class="btn btn-outline" onclick="openModal('changePinModal')">🔑 PIN পরিবর্তন করুন</button>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:15px; margin-bottom:8px;">📧 Gmail ব্যাকআপ ও আমাদের অন্যান্য অ্যাপ</h3>
+      <button class="btn btn-outline" style="margin-bottom:8px; border-color:#93c5fd; color:#1d4ed8;" onclick="linkOrBackupGmail()">📧 Connect / Backup to My Gmail</button>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        <a href="https://amarnote-app.onrender.com" target="_blank" style="text-decoration:none; background:#dbeafe; color:#1d4ed8; padding:8px; border-radius:9px; font-size:12px; font-weight:800; text-align:center;">📝 AmarNote</a>
+        <a href="https://chatga-adda.onrender.com" target="_blank" style="text-decoration:none; background:#dcfce7; color:#15803d; padding:8px; border-radius:9px; font-size:12px; font-weight:800; text-align:center;">🎮 Chatga Adda</a>
+        <a href="https://shykatmart.com" target="_blank" style="text-decoration:none; background:#e0f2fe; color:#0369a1; padding:8px; border-radius:9px; font-size:12px; font-weight:800; text-align:center;">🛍 ShykatMart</a>
+        <a href="https://diamondshopbd.com" target="_blank" style="text-decoration:none; background:#fef3c7; color:#b45309; padding:8px; border-radius:9px; font-size:12px; font-weight:800; text-align:center;">💎 DiamondShopBD</a>
+      </div>
     </div>
 
     <div class="card">
@@ -573,6 +620,49 @@
     </div>
   </div>
 </div>
+async function handleAkGoogleLogin(response) {
+  try {
+    const base64Url = response.credential.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(atob(base64).split('').map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+    const profile = JSON.parse(jsonPayload);
+    const res = await fetch('/api/google_auth', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ email: profile.email, name: profile.name, user_id: UID || '' })
+    });
+    const d = await res.json();
+    if (!d.ok) return await akAlert(d.msg);
+    UID = d.user_id;
+    localStorage.setItem('ak_uid', UID);
+    if (d.msg) await akAlert(d.msg);
+    loadDashboard();
+  } catch (e) {
+    await akAlert('⚠️ Google সাইন-ইন করতে সমস্যা হয়েছে, আবার চেষ্টা করুন।');
+  }
+}
+
+async function linkOrBackupGmail() {
+  if (!DATA) return;
+  let mail = localStorage.getItem('ak_user_gmail') || '';
+  if (!mail) {
+    mail = prompt('📧 আপনার Gmail অ্যাকাউন্ট লিখুন (যেমন: example@gmail.com):') || '';
+    mail = mail.trim();
+    if (!mail.includes('@')) return await akAlert('সঠিক Gmail লিখুন!');
+    localStorage.setItem('ak_user_gmail', mail);
+    if (navigator.onLine) {
+      await fetch('/api/google_auth', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ email: mail, name: DATA.user.name, user_id: UID })
+      });
+    }
+  }
+  const lines = (DATA.parties || []).map((p, i) => `${i + 1}. ${p.name} (${p.phone || 'N/A'}): ${p.balance >= 0 ? 'পাবো ' + p.balance : 'দেবো ' + Math.abs(p.balance)} ৳`).join('\n');
+  const sub = encodeURIComponent(`AmarKhata Backup - ${DATA.user.name} (${new Date().toLocaleDateString()})`);
+  const body = encodeURIComponent(`AmarKhata হিসাব ব্যাকআপ\nমোট পাবো: ${DATA.total_pabo} ৳ | মোট দেবো: ${DATA.total_debo} ৳ | ক্যাশব্যালেন্স: ${DATA.cash_bal} ৳\n\nকাস্টমার তালিকা:\n${lines}`);
+  window.open(`mailto:${mail}?subject=${sub}&body=${body}`, '_blank');
+}
+
 <script>
 let UID = localStorage.getItem('ak_uid') || '';
 let AUTH_MODE = 'login';
@@ -587,7 +677,7 @@ let UNHIDDEN_IDS = new Set();
 let DEFERRED_PROMPT = null;
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/static/sw.js').catch(() => {});
+  navigator.serviceWorker.register('/sw.js', { scope: '/' }).then((reg) => reg.update()).catch(() => {});
 }
 
 window.addEventListener('beforeinstallprompt', (e) => {
