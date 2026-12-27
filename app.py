@@ -7,6 +7,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 
 BOT_TOKEN = "9055363036:AAHzyXReSU0LdRArCizYtx9LphFUdc-rUiQ"
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "580782156567-p3qde5cpn80p1rpbe2k852ailu158m01.apps.googleusercontent.com")
 ADMIN_ID = 7086003511
 DEFAULT_APP_URL = "https://amarkhata-app.onrender.com"
 DB_PATH = os.environ.get("DB_PATH", "amarkhata.db")
@@ -139,7 +140,8 @@ for col_sql in [
     "ALTER TABLE recharges ADD COLUMN order_date TEXT DEFAULT ''",
     "ALTER TABLE recharges ADD COLUMN cashback REAL DEFAULT 0",
     "ALTER TABLE transactions ADD COLUMN raw_date TEXT DEFAULT ''",
-    "ALTER TABLE recharge_packs ADD COLUMN sort_order INTEGER DEFAULT 999"
+    "ALTER TABLE recharge_packs ADD COLUMN sort_order INTEGER DEFAULT 999",
+    "ALTER TABLE users ADD COLUMN email TEXT DEFAULT ''"
 ]:
     try:
         c.execute(col_sql)
@@ -255,9 +257,61 @@ def check_plan_active(uid):
         return "Free", 0
     return plan, exp
 
+@app.route('/sw.js')
+def ak_root_sw():
+    sw_code = """const CACHE_NAME = 'amarkhata-root-v5';
+const ASSETS = ['/', '/static/manifest.json', '/static/logo.png', '/static/bangla_qr.png'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).catch(() => {}));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  if (e.request.url.includes('/api/')) {
+    e.respondWith(fetch(e.request));
+    return;
+  }
+  if (e.request.mode === 'navigate') {
+    e.respondWith(
+      fetch(e.request)
+        .then((res) => {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put('/', clone)).catch(() => {});
+          return res;
+        })
+        .catch(() => caches.match('/'))
+    );
+    return;
+  }
+  e.respondWith(
+    caches.match(e.request).then((cached) => {
+      return cached || fetch(e.request).then((res) => {
+        if (res && res.status === 200) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(e.request, clone)).catch(() => {});
+        }
+        return res;
+      }).catch(() => cached);
+    })
+  );
+});"""
+    resp = app.response_class(sw_code, mimetype='application/javascript')
+    resp.headers['Service-Worker-Allowed'] = '/'
+    resp.headers['Cache-Control'] = 'no-cache'
+    return resp
+
 @app.route('/')
 def index():
-    return render_template('index.html')
+    return render_template('index.html', google_client_id=GOOGLE_CLIENT_ID)
 
 @app.route('/api/auth', methods=['POST'])
 def api_auth():
@@ -292,6 +346,37 @@ def api_auth():
         if existing[1] != pin:
             return jsonify({"ok": False, "msg": "ভুল PIN দিয়েছেন!"})
         return jsonify({"ok": True, "user_id": existing[0]})
+
+@app.route('/api/google_auth', methods=['POST'])
+def api_google_auth():
+    d = request.json
+    email = d.get("email", "").strip().lower()
+    name = d.get("name", "").strip() or email.split("@")[0]
+    uid = d.get("user_id", "").strip()
+
+    if "@" not in email:
+        return jsonify({"ok": False, "msg": "সঠিক Gmail দিন!"})
+
+    if uid:
+        c.execute("UPDATE users SET email = ? WHERE user_id = ?", (email, uid))
+        conn.commit()
+        return jsonify({"ok": True, "user_id": uid, "msg": f"✅ {email} অ্যাকাউন্টটি আপনার খাতার সাথে যুক্ত হয়েছে!"})
+
+    c.execute("SELECT user_id FROM users WHERE email = ?", (email,))
+    row = c.fetchone()
+    if row:
+        return jsonify({"ok": True, "user_id": row[0]})
+
+    new_uid = gen_uid()
+    now_s = time.strftime("%Y-%m-%d %H:%M")
+    c.execute("INSERT INTO users (user_id, name, phone, pin, balance, plan, plan_expiry, pin_lock, sms_bal, created_at, email) VALUES (?, ?, ?, '1234', 0, 'Free', 0, 0, 0, ?, ?)", (new_uid, name, email, now_s, email))
+    c.execute("INSERT INTO businesses (user_id, biz_name, is_primary) VALUES (?, ?, 1)", (new_uid, name))
+    conn.commit()
+    try:
+        bot.send_message(ADMIN_ID, f"🆕 **নতুন Google AmarKhata ইউজার!**\n• নাম: **{name}**\n• Gmail: `{email}`\n• ID: `{new_uid}`", parse_mode="Markdown")
+    except Exception:
+        pass
+    return jsonify({"ok": True, "user_id": new_uid})
 @app.route('/api/forgot_pin', methods=['POST'])
 def api_forgot_pin():
     d = request.json
