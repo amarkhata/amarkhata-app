@@ -1,7 +1,7 @@
 {
   "name": "AmarKhata - ডিজিটাল টালিখাতা ও রিচার্জ",
   "short_name": "AmarKhata",
-  "start_url": "/",
+  "start_url": "/?playstore=1",
   "display": "standalone",
   "background_color": "#7f1d1d",
   "theme_color": "#b91c1c",
