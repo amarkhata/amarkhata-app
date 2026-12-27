@@ -620,6 +620,20 @@
     </div>
   </div>
 </div>
+
+<!-- Custom AmarKhata Branded Input Prompt Modal -->
+<div id="akPromptModal" class="modal hidden" style="align-items:center; z-index:999;">
+  <div class="modal-box" style="border-radius:18px; width:90%; max-width:360px; text-align:center; padding:22px 18px;">
+    <div style="font-size:16px; font-weight:800; color:var(--primary); margin-bottom:8px;">📕 AmarKhata</div>
+    <p id="akPromptMsg" style="font-size:14px; color:var(--text); line-height:1.45; margin-bottom:12px;"></p>
+    <input type="email" id="akPromptInp" autocomplete="email" placeholder="example@gmail.com" style="text-align:center; margin-bottom:14px;">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <button id="akPromptCancelBtn" class="btn btn-outline" style="padding:10px;">CANCEL</button>
+      <button id="akPromptOkBtn" class="btn btn-red" style="padding:10px;">OK</button>
+    </div>
+  </div>
+</div>
+
 <script>
 let UID = localStorage.getItem('ak_uid') || '';
 let AUTH_MODE = 'login';
@@ -654,12 +668,26 @@ async function handleAkGoogleLogin(response) {
   }
 }
 
+function akPrompt(msg, ph = 'example@gmail.com') {
+  return new Promise(resolve => {
+    document.getElementById('akPromptMsg').innerText = msg;
+    const inp = document.getElementById('akPromptInp');
+    inp.value = '';
+    inp.placeholder = ph;
+    openModal('akPromptModal');
+    setTimeout(() => inp.focus(), 100);
+    document.getElementById('akPromptOkBtn').onclick = () => { closeModal('akPromptModal'); resolve(inp.value); };
+    document.getElementById('akPromptCancelBtn').onclick = () => { closeModal('akPromptModal'); resolve(null); };
+  });
+}
+
 async function linkOrBackupGmail() {
   if (!DATA) return;
   let mail = localStorage.getItem('ak_user_gmail') || '';
   if (!mail) {
-    mail = prompt('📧 আপনার Gmail অ্যাকাউন্ট লিখুন (যেমন: example@gmail.com):') || '';
-    mail = mail.trim();
+    const entered = await akPrompt('📧 আপনার Gmail অ্যাকাউন্ট লিখুন (যেমন: example@gmail.com):');
+    if (entered === null) return;
+    mail = entered.trim();
     if (!mail.includes('@')) return await akAlert('সঠিক Gmail লিখুন!');
     localStorage.setItem('ak_user_gmail', mail);
     if (navigator.onLine) {
