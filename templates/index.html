@@ -776,6 +776,10 @@ function akConfirm(msg) {
 }
 
 window.onload = () => {
+    if (location.search.includes('playstore=1') || localStorage.getItem('ak_ps_mode') === '1') {
+    localStorage.setItem('ak_ps_mode', '1');
+    document.querySelectorAll('[onclick*="depositModal"]').forEach(el => el.classList.add('hidden'));
+  }
   updateNetworkBanner();
   if (UID) loadDashboard();
   else document.getElementById('authScreen').classList.remove('hidden');
