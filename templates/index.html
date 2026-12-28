@@ -1525,6 +1525,25 @@ async function submitForgotPin() {
   } else {
     initAkLangUI();
   }
+  var origAkFetch = window.fetch;
+  window.fetch = async function() {
+    var resp = await origAkFetch.apply(this, arguments);
+    try {
+      var clone = resp.clone();
+      var j = await clone.json();
+      if (j && j.maint) {
+        var ov = document.getElementById('akMaintOverlay');
+        if (!ov) {
+          ov = document.createElement('div');
+          ov.id = 'akMaintOverlay';
+          ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.96);color:#fff;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;';
+          ov.innerHTML = '<div style="font-size:46px;margin-bottom:10px;">🛠️</div><h2 style="font-size:20px;margin-bottom:8px;">Maintenance Mode</h2><p style="font-size:14px;color:#cbd5e1;max-width:320px;margin-bottom:16px;">' + j.msg + '</p><button onclick="location.reload()" style="background:#dc2626;color:#fff;border:none;padding:10px 20px;border-radius:10px;font-weight:700;cursor:pointer;">🔄 Retry</button>';
+          document.body.appendChild(ov);
+        }
+      }
+    } catch (e) {}
+    return resp;
+  };
 })();
 </script>
 </body>
