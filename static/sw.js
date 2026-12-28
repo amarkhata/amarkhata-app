@@ -1,4 +1,4 @@
-const CACHE_NAME = 'amarkhata-v5';
+const CACHE_NAME = 'amarkhata-v6';
 const ASSETS = ['/', '/static/manifest.json', '/static/logo.png', '/static/bangla_qr.png'];
 
 self.addEventListener('install', (e) => {
