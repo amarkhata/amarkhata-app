@@ -324,12 +324,12 @@ def ak_privacy_policy():
 
 @app.route('/.well-known/assetlinks.json')
 def ak_asset_links():
-    sha256_fp = os.environ.get("SHA256_FINGERPRINT", "REPLACE_WITH_PWABUILDER_SHA256")
+    sha256_fp = os.environ.get("SHA256_FINGERPRINT", "81:A9:36:31:6D:00:4A:9A:4F:C8:D0:BE:62:95:76:C0:47:7D:F8:9A:D3:D8:71:82:94:98:51:6F:09:6E:B0:3F")
     return jsonify([{
         "relation": ["delegate_permission/common.handle_all_urls"],
         "target": {
             "namespace": "android_app",
-            "package_name": "com.amarkhata.app",
+            "package_name": "com.onrender.amarkhata_app.twa",
             "sha256_cert_fingerprints": [sha256_fp]
         }
     }])
