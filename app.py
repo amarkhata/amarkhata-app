@@ -59,6 +59,24 @@ class TursoCursor:
         res = self.sess.post(self.http_url, json={"requests": reqs}, timeout=12)
         res.raise_for_status()
 
+    def execute_multi(self, queries):
+        reqs = []
+        for sql, params in queries:
+            stmt = {"sql": sql}
+            if params:
+                stmt["args"] = [self._encode_arg(p) for p in params]
+            reqs.append({"type": "execute", "stmt": stmt})
+        reqs.append({"type": "close"})
+        res = self.sess.post(self.http_url, json={"requests": reqs}, timeout=12)
+        res.raise_for_status()
+        out = []
+        for item in res.json().get("results", [])[:-1]:
+            if item.get("type") == "error":
+                raise Exception(item.get("error", {}).get("message", "Turso Error"))
+            raw_rows = item.get("response", {}).get("result", {}).get("rows", [])
+            out.append([tuple(self._decode_val(cell) for cell in r) for r in raw_rows])
+        return out
+
     def execute(self, sql, params=()):
         stmt = {"sql": sql}
         if params:
@@ -201,10 +219,6 @@ def get_sms_prices():
         "650": int(get_setting("sms_650", "350"))
     }
 
-def export_ak_json_backup():
-    data = {}
-    for tbl in ["users", "businesses", "parties", "transactions", "cashbox", "recharge_packs", "recharges", "deposits", "notices", "stocks", "notes"]:
-        c.execute(f"SELECT * FROM {tbl}")
 def export_ak_json_backup():
     data = {}
     for tbl in ["users", "businesses", "parties", "transactions", "cashbox", "recharge_packs", "recharges", "deposits", "notices", "stocks", "notes"]:
@@ -452,47 +466,66 @@ def api_security():
     return jsonify({"ok": False, "msg": "Invalid request"})
 @app.route('/api/dashboard/<uid>')
 def api_dashboard(uid):
-    c.execute("SELECT user_id, name, phone, balance, pin_lock, pin, COALESCE(sms_bal, 0) FROM users WHERE user_id = ?", (uid,))
-    u = c.fetchone()
-    if not u:
-        return jsonify({"ok": False})
-    plan, exp = check_plan_active(uid)
+    if USE_TURSO:
+        res_u = c.execute_multi([
+            ("SELECT user_id, name, phone, balance, pin_lock, pin, COALESCE(sms_bal, 0), plan, plan_expiry FROM users WHERE user_id = ?", (uid,)),
+            ("SELECT id, biz_name, is_primary FROM businesses WHERE user_id = ?", (uid,))
+        ])
+        if not res_u[0]:
+            return jsonify({"ok": False})
+        u = res_u[0][0]
+        biz_rows = res_u[1]
+    else:
+        c.execute("SELECT user_id, name, phone, balance, pin_lock, pin, COALESCE(sms_bal, 0), plan, plan_expiry FROM users WHERE user_id = ?", (uid,))
+        u = c.fetchone()
+        if not u:
+            return jsonify({"ok": False})
+        c.execute("SELECT id, biz_name, is_primary FROM businesses WHERE user_id = ?", (uid,))
+        biz_rows = c.fetchall()
+
+    plan, exp = u[7], u[8]
+    if plan != "Free" and exp < int(time.time()):
+        c.execute("UPDATE users SET plan = 'Free', plan_expiry = 0 WHERE user_id = ?", (uid,))
+        conn.commit()
+        plan, exp = "Free", 0
     exp_str = time.strftime("%d %b %Y", time.localtime(exp)) if exp > 0 else "Lifetime Free"
 
-    c.execute("SELECT id, biz_name, is_primary FROM businesses WHERE user_id = ?", (uid,))
-    biz_list = [{"id": r[0], "name": r[1], "is_primary": r[2]} for r in c.fetchall()]
+    biz_list = [{"id": r[0], "name": r[1], "is_primary": r[2]} for r in biz_rows]
     active_biz = request.args.get("biz_id", type=int)
     if not active_biz and biz_list:
         active_biz = biz_list[0]["id"]
 
-    c.execute("SELECT id, name, phone, type, balance, updated_at FROM parties WHERE user_id = ? AND biz_id = ? ORDER BY updated_at DESC", (uid, active_biz))
-    parties = [{"id": r[0], "name": r[1], "phone": r[2], "type": r[3], "balance": r[4], "updated_at": r[5]} for r in c.fetchall()]
+    q_list = [
+        ("SELECT id, name, phone, type, balance, updated_at FROM parties WHERE user_id = ? AND biz_id = ? ORDER BY updated_at DESC", (uid, active_biz)),
+        ("SELECT id, tx_type, amount, note, created_at FROM cashbox WHERE user_id = ? AND biz_id = ? ORDER BY id DESC LIMIT 30", (uid, active_biz)),
+        ("SELECT COALESCE(SUM(CASE WHEN tx_type='in' THEN amount ELSE -amount END), 0) FROM cashbox WHERE user_id = ? AND biz_id = ?", (uid, active_biz)),
+        ("SELECT id, operator, number, amount, pack_title, status, created_at, COALESCE(cashback, 0) FROM recharges WHERE user_id = ? ORDER BY id DESC LIMIT 20", (uid,)),
+        ("SELECT id, operator, category, title, validity, price FROM recharge_packs ORDER BY COALESCE(sort_order, 999) ASC, price ASC", ()),
+        ("SELECT id, title, body, created_at FROM notices ORDER BY id DESC LIMIT 20", ()),
+        ("SELECT id, item_name, qty, buy_price, sell_price, updated_at FROM stocks WHERE user_id = ? AND biz_id = ? ORDER BY id DESC", (uid, active_biz)),
+        ("SELECT id, title, content, created_at FROM notes WHERE user_id = ? AND biz_id = ? ORDER BY id DESC", (uid, active_biz)),
+        ("SELECT key, val FROM settings", ())
+    ]
 
+    if USE_TURSO:
+        r_all = c.execute_multi(q_list)
+    else:
+        r_all = []
+        for sql, prm in q_list:
+            c.execute(sql, prm)
+            r_all.append(c.fetchall())
+
+    parties = [{"id": r[0], "name": r[1], "phone": r[2], "type": r[3], "balance": r[4], "updated_at": r[5]} for r in r_all[0]]
     total_pabo = sum(p["balance"] for p in parties if p["balance"] > 0)
     total_debo = sum(abs(p["balance"]) for p in parties if p["balance"] < 0)
-
-    c.execute("SELECT id, tx_type, amount, note, created_at FROM cashbox WHERE user_id = ? AND biz_id = ? ORDER BY id DESC LIMIT 30", (uid, active_biz))
-    cash_logs = [{"id": r[0], "type": r[1], "amount": r[2], "note": r[3], "date": r[4]} for r in c.fetchall()]
-    c.execute("SELECT COALESCE(SUM(CASE WHEN tx_type='in' THEN amount ELSE -amount END), 0) FROM cashbox WHERE user_id = ? AND biz_id = ?", (uid, active_biz))
-    cash_bal = c.fetchone()[0]
-
-    c.execute("SELECT id, operator, number, amount, pack_title, status, created_at, COALESCE(cashback, 0) FROM recharges WHERE user_id = ? ORDER BY id DESC LIMIT 20", (uid,))
-    recharges = [{"id": r[0], "op": r[1], "num": r[2], "amt": r[3], "pack": r[4], "status": r[5], "date": r[6], "cb": r[7]} for r in c.fetchall()]
-
-    c.execute("SELECT id, operator, category, title, validity, price FROM recharge_packs ORDER BY COALESCE(sort_order, 999) ASC, price ASC")
-    packs = [{"id": r[0], "op": r[1], "cat": r[2], "title": r[3], "val": r[4], "price": r[5]} for r in c.fetchall()]
-
-    c.execute("SELECT id, title, body, created_at FROM notices ORDER BY id DESC LIMIT 20")
-    notices = [{"id": r[0], "title": r[1], "body": r[2], "date": r[3]} for r in c.fetchall()]
-
-    c.execute("SELECT id, item_name, qty, buy_price, sell_price, updated_at FROM stocks WHERE user_id = ? AND biz_id = ? ORDER BY id DESC", (uid, active_biz))
-    stocks = [{"id": r[0], "name": r[1], "qty": r[2], "buy": r[3], "sell": r[4], "date": r[5]} for r in c.fetchall()]
-
-    c.execute("SELECT id, title, content, created_at FROM notes WHERE user_id = ? AND biz_id = ? ORDER BY id DESC", (uid, active_biz))
-    notes = [{"id": r[0], "title": r[1], "content": r[2], "date": r[3]} for r in c.fetchall()]
-
-    cb_active = get_setting("cb_active", "on") == "on"
-    cb_rate = float(get_setting("cb_rate", "1.0"))
+    cash_logs = [{"id": r[0], "type": r[1], "amount": r[2], "note": r[3], "date": r[4]} for r in r_all[1]]
+    cash_bal = r_all[2][0][0] if r_all[2] else 0
+    recharges = [{"id": r[0], "op": r[1], "num": r[2], "amt": r[3], "pack": r[4], "status": r[5], "date": r[6], "cb": r[7]} for r in r_all[3]]
+    packs = [{"id": r[0], "op": r[1], "cat": r[2], "title": r[3], "val": r[4], "price": r[5]} for r in r_all[4]]
+    notices = [{"id": r[0], "title": r[1], "body": r[2], "date": r[3]} for r in r_all[5]]
+    stocks = [{"id": r[0], "name": r[1], "qty": r[2], "buy": r[3], "sell": r[4], "date": r[5]} for r in r_all[6]]
+    notes = [{"id": r[0], "title": r[1], "content": r[2], "date": r[3]} for r in r_all[7]]
+    cfg = {r[0]: r[1] for r in r_all[8]}
 
     return jsonify({
         "ok": True,
@@ -509,11 +542,11 @@ def api_dashboard(uid):
         "notices": notices,
         "stocks": stocks,
         "notes": notes,
-        "cb_active": cb_active,
-        "cb_rate": cb_rate,
-        "sub_prices": get_sub_prices(),
-        "sms_prices": get_sms_prices(),
-        "apk_url": get_setting("apk_url", DEFAULT_APP_URL)
+        "cb_active": cfg.get("cb_active", "on") == "on",
+        "cb_rate": float(cfg.get("cb_rate", "1.0")),
+        "sub_prices": {"monthly": int(cfg.get("sub_monthly", "50")), "halfyearly": int(cfg.get("sub_halfyearly", "250")), "yearly": int(cfg.get("sub_yearly", "450"))},
+        "sms_prices": {"25": int(cfg.get("sms_25", "20")), "100": int(cfg.get("sms_100", "70")), "200": int(cfg.get("sms_200", "120")), "350": int(cfg.get("sms_350", "200")), "650": int(cfg.get("sms_650", "350"))},
+        "apk_url": cfg.get("apk_url", DEFAULT_APP_URL)
     })
 @app.route('/api/edit_party', methods=['POST'])
 def api_edit_party():
