@@ -1370,6 +1370,7 @@ async function submitForgotPin() {
   if (isPS) localStorage.setItem('ak_ps_mode', '1');
   var lang = localStorage.getItem('ak_lang') || ((navigator.language || '').toLowerCase().startsWith('bn') ? 'bn' : 'en');
   var dMap = {
+    'অফলাইন মোড: আপনি পুরনো হিসাব দেখতে পারবেন (নতুন এন্ট্রি করতে ইন্টারনেট চালু করুন)': 'Offline Mode: View old records (Turn on internet for new entries)',
     'ডিজিটাল বাকি হিসাব, মোবাইল রিচার্জ ও ওয়ালেট': 'Digital Due Ledger, Recharge & Wallet',
     'আপনার বা দোকানের নাম': 'Your or Shop Name',
     '১১ ডিজিটের মোবাইল নম্বর (01XXXXXXXXX)': '11-digit mobile number (01XXXXXXXXX)',
@@ -1468,7 +1469,7 @@ async function submitForgotPin() {
     }
   }
 
-  document.addEventListener('DOMContentLoaded', function() {
+  function initAkLangUI() {
     if (isPS) {
       var depModal = document.getElementById('depositModal');
       if (depModal) depModal.remove();
@@ -1484,9 +1485,13 @@ async function submitForgotPin() {
 
     var topRight = document.querySelector('.biz-bar > div:last-child');
     if (topRight) {
+      topRight.querySelectorAll('.ak-lang-btn').forEach(function(oldBtn) {
+        oldBtn.remove();
+      });
       var btn = document.createElement('div');
-      btn.className = 'inbox-pill';
-      btn.style.cssText = 'border-radius:16px; padding:5px 9px; font-size:11px; font-weight:800;';
+      btn.id = 'akLangToggleBtn';
+      btn.className = 'inbox-pill ak-lang-btn';
+      btn.style.cssText = 'border-radius:16px; padding:5px 9px; font-size:11px; font-weight:800; white-space:nowrap;';
       btn.innerText = lang === 'en' ? '🌐 বাংলা' : '🌐 EN';
       btn.onclick = function() {
         localStorage.setItem('ak_lang', lang === 'en' ? 'bn' : 'en');
@@ -1497,17 +1502,26 @@ async function submitForgotPin() {
 
     if (lang === 'en') {
       trDOM(document.body);
-      new MutationObserver(function(muts) {
-        muts.forEach(function(m) {
-          if (m.type === 'childList') m.addedNodes.forEach(function(nd) { trDOM(nd); });
-          else if (m.type === 'characterData' && m.target && /[\u0980-\u09FF]/.test(m.target.nodeValue)) {
-            var tr = trTxt(m.target.nodeValue);
-            if (tr !== m.target.nodeValue) m.target.nodeValue = tr;
-          }
+      if (!window._akLangObserver) {
+        window._akLangObserver = new MutationObserver(function(muts) {
+          muts.forEach(function(m) {
+            if (m.type === 'childList') m.addedNodes.forEach(function(nd) { trDOM(nd); });
+            else if (m.type === 'characterData' && m.target && /[\u0980-\u09FF]/.test(m.target.nodeValue)) {
+              var tr = trTxt(m.target.nodeValue);
+              if (tr !== m.target.nodeValue) m.target.nodeValue = tr;
+            }
+          });
         });
-      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+        window._akLangObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+      }
     }
-  });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAkLangUI);
+  } else {
+    initAkLangUI();
+  }
 })();
 </script>
 </body>
