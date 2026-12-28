@@ -2,3 +2,4 @@ Flask
 pyTelegramBotAPI
 fpdf2
 reportlab
+requests
