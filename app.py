@@ -16,6 +16,7 @@ TURSO_TOKEN = os.environ.get("TURSO_AUTH_TOKEN", "").strip()
 
 bot = telebot.TeleBot(BOT_TOKEN)
 app = Flask(__name__)
+_tls = threading.local()
 
 class TursoCursor:
     def __init__(self, http_url, token):
@@ -23,10 +24,6 @@ class TursoCursor:
         self.token = token
         self.sess = requests.Session()
         self.sess.headers.update({"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"})
-        self.rows = []
-        self.idx = 0
-        self.lastrowid = 0
-        self.rowcount = 0
 
     def _encode_arg(self, val):
         if val is None:
@@ -49,41 +46,57 @@ class TursoCursor:
             return float(cell.get("value", 0.0))
         return cell.get("value", "")
 
+    @property
+    def lastrowid(self):
+        return getattr(_tls, "lastrowid", 0)
+
+    @property
+    def rowcount(self):
+        return getattr(_tls, "rowcount", 0)
+
+    def execute_batch(self, sql_list):
+        reqs = [{"type": "execute", "stmt": {"sql": s}} for s in sql_list] + [{"type": "close"}]
+        res = self.sess.post(self.http_url, json={"requests": reqs}, timeout=12)
+        res.raise_for_status()
+
     def execute(self, sql, params=()):
         stmt = {"sql": sql}
         if params:
             stmt["args"] = [self._encode_arg(p) for p in params]
         payload = {"requests": [{"type": "execute", "stmt": stmt}, {"type": "close"}]}
-        res = self.sess.post(self.http_url, json=payload, timeout=12)
+        res = self.sess.post(self.http_url, json=payload, timeout=10)
         res.raise_for_status()
         data = res.json()
         first = data.get("results", [{}])[0]
         if first.get("type") == "error":
             raise Exception(first.get("error", {}).get("message", "Turso SQL Error"))
         resp = first.get("response", {}).get("result", {})
-        self.lastrowid = int(resp.get("last_insert_rowid") or 0)
-        self.rowcount = int(resp.get("affected_row_count") or 0)
+        _tls.lastrowid = int(resp.get("last_insert_rowid") or 0)
+        _tls.rowcount = int(resp.get("affected_row_count") or 0)
         raw_rows = resp.get("rows", [])
-        self.rows = [tuple(self._decode_val(cell) for cell in r) for r in raw_rows]
-        self.idx = 0
+        _tls.rows = [tuple(self._decode_val(cell) for cell in r) for r in raw_rows]
+        _tls.idx = 0
         return self
 
     def executemany(self, sql, seq_params):
-        for p in seq_params:
-            self.execute(sql, p)
+        reqs = [{"type": "execute", "stmt": {"sql": sql, "args": [self._encode_arg(p) for p in params]}} for params in seq_params] + [{"type": "close"}]
+        res = self.sess.post(self.http_url, json={"requests": reqs}, timeout=12)
+        res.raise_for_status()
         return self
 
     def fetchone(self):
-        if self.idx >= len(self.rows):
+        rows = getattr(_tls, "rows", [])
+        idx = getattr(_tls, "idx", 0)
+        if idx >= len(rows):
             return None
-        row = self.rows[self.idx]
-        self.idx += 1
-        return row
+        _tls.idx = idx + 1
+        return rows[idx]
 
     def fetchall(self):
-        rem = self.rows[self.idx:]
-        self.idx = len(self.rows)
-        return rem
+        rows = getattr(_tls, "rows", [])
+        idx = getattr(_tls, "idx", 0)
+        _tls.idx = len(rows)
+        return rows[idx:]
 
 class TursoConnection:
     def __init__(self, db_url, token):
@@ -106,124 +119,27 @@ else:
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
 c = conn.cursor()
 
-c.execute('''CREATE TABLE IF NOT EXISTS users (
-    user_id TEXT PRIMARY KEY,
-    name TEXT,
-    phone TEXT UNIQUE,
-    pin TEXT,
-    balance REAL DEFAULT 0,
-    plan TEXT DEFAULT 'Free',
-    plan_expiry INTEGER DEFAULT 0,
-    pin_lock INTEGER DEFAULT 0,
-    sms_bal INTEGER DEFAULT 0,
-    created_at TEXT,
-    email TEXT DEFAULT ''
-)''')
+INIT_TABLES = [
+    '''CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, name TEXT, phone TEXT UNIQUE, pin TEXT, balance REAL DEFAULT 0, plan TEXT DEFAULT 'Free', plan_expiry INTEGER DEFAULT 0, pin_lock INTEGER DEFAULT 0, sms_bal INTEGER DEFAULT 0, created_at TEXT, email TEXT DEFAULT '')''',
+    '''CREATE TABLE IF NOT EXISTS businesses (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, biz_name TEXT, is_primary INTEGER DEFAULT 0)''',
+    '''CREATE TABLE IF NOT EXISTS parties (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, biz_id INTEGER, name TEXT, phone TEXT, type TEXT DEFAULT 'customer', balance REAL DEFAULT 0, updated_at INTEGER)''',
+    '''CREATE TABLE IF NOT EXISTS transactions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, biz_id INTEGER, party_id INTEGER, tx_type TEXT, amount REAL, note TEXT, created_at TEXT, raw_date TEXT DEFAULT '')''',
+    '''CREATE TABLE IF NOT EXISTS cashbox (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, biz_id INTEGER, tx_type TEXT, amount REAL, note TEXT, created_at TEXT)''',
+    '''CREATE TABLE IF NOT EXISTS recharge_packs (id INTEGER PRIMARY KEY AUTOINCREMENT, operator TEXT, category TEXT, title TEXT, validity TEXT, price INTEGER, sort_order INTEGER DEFAULT 999)''',
+    '''CREATE TABLE IF NOT EXISTS recharges (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, operator TEXT, number TEXT, amount INTEGER, pack_title TEXT DEFAULT 'Direct Recharge', status TEXT DEFAULT 'Processing', created_at TEXT, order_date TEXT DEFAULT '', cashback REAL DEFAULT 0)''',
+    '''CREATE TABLE IF NOT EXISTS deposits (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, method TEXT, base_amount REAL, fee REAL, total_paid REAL, trx_id TEXT UNIQUE, status TEXT DEFAULT 'Pending', created_at TEXT)''',
+    '''CREATE TABLE IF NOT EXISTS notices (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, body TEXT, created_at TEXT)''',
+    '''CREATE TABLE IF NOT EXISTS stocks (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, biz_id INTEGER, item_name TEXT, qty REAL DEFAULT 0, buy_price REAL DEFAULT 0, sell_price REAL DEFAULT 0, updated_at TEXT)''',
+    '''CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, biz_id INTEGER, title TEXT, content TEXT, created_at TEXT)''',
+    '''CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, val TEXT)'''
+]
 
-c.execute('''CREATE TABLE IF NOT EXISTS businesses (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id TEXT,
-    biz_name TEXT,
-    is_primary INTEGER DEFAULT 0
-)''')
-
-c.execute('''CREATE TABLE IF NOT EXISTS parties (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id TEXT,
-    biz_id INTEGER,
-    name TEXT,
-    phone TEXT,
-    type TEXT DEFAULT 'customer',
-    balance REAL DEFAULT 0,
-    updated_at INTEGER
-)''')
-
-c.execute('''CREATE TABLE IF NOT EXISTS transactions (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id TEXT,
-    biz_id INTEGER,
-    party_id INTEGER,
-    tx_type TEXT,
-    amount REAL,
-    note TEXT,
-    created_at TEXT,
-    raw_date TEXT DEFAULT ''
-)''')
-
-c.execute('''CREATE TABLE IF NOT EXISTS cashbox (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id TEXT,
-    biz_id INTEGER,
-    tx_type TEXT,
-    amount REAL,
-    note TEXT,
-    created_at TEXT
-)''')
-
-c.execute('''CREATE TABLE IF NOT EXISTS recharge_packs (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    operator TEXT,
-    category TEXT,
-    title TEXT,
-    validity TEXT,
-    price INTEGER,
-    sort_order INTEGER DEFAULT 999
-)''')
-
-c.execute('''CREATE TABLE IF NOT EXISTS recharges (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id TEXT,
-    operator TEXT,
-    number TEXT,
-    amount INTEGER,
-    pack_title TEXT DEFAULT 'Direct Recharge',
-    status TEXT DEFAULT 'Processing',
-    created_at TEXT,
-    order_date TEXT DEFAULT '',
-    cashback REAL DEFAULT 0
-)''')
-
-c.execute('''CREATE TABLE IF NOT EXISTS deposits (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id TEXT,
-    method TEXT,
-    base_amount REAL,
-    fee REAL,
-    total_paid REAL,
-    trx_id TEXT UNIQUE,
-    status TEXT DEFAULT 'Pending',
-    created_at TEXT
-)''')
-
-c.execute('''CREATE TABLE IF NOT EXISTS notices (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    title TEXT,
-    body TEXT,
-    created_at TEXT
-)''')
-
-c.execute('''CREATE TABLE IF NOT EXISTS stocks (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id TEXT,
-    biz_id INTEGER,
-    item_name TEXT,
-    qty REAL DEFAULT 0,
-    buy_price REAL DEFAULT 0,
-    sell_price REAL DEFAULT 0,
-    updated_at TEXT
-)''')
-
-c.execute('''CREATE TABLE IF NOT EXISTS notes (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id TEXT,
-    biz_id INTEGER,
-    title TEXT,
-    content TEXT,
-    created_at TEXT
-)''')
-
-c.execute('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, val TEXT)')
-conn.commit()
+if USE_TURSO:
+    c.execute_batch(INIT_TABLES)
+else:
+    for sql in INIT_TABLES:
+        c.execute(sql)
+    conn.commit()
 
 c.execute("SELECT COUNT(*) FROM recharge_packs")
 if c.fetchone()[0] == 0:
@@ -289,6 +205,10 @@ def export_ak_json_backup():
     data = {}
     for tbl in ["users", "businesses", "parties", "transactions", "cashbox", "recharge_packs", "recharges", "deposits", "notices", "stocks", "notes"]:
         c.execute(f"SELECT * FROM {tbl}")
+def export_ak_json_backup():
+    data = {}
+    for tbl in ["users", "businesses", "parties", "transactions", "cashbox", "recharge_packs", "recharges", "deposits", "notices", "stocks", "notes"]:
+        c.execute(f"SELECT * FROM {tbl}")
         data[tbl] = c.fetchall()
     return json.dumps(data, ensure_ascii=False).encode("utf-8")
 
@@ -327,9 +247,13 @@ def check_plan_active(uid):
         return "Free", 0
     return plan, exp
 
+@app.route('/ping')
+def ak_ping():
+    return "pong", 200
+
 @app.route('/sw.js')
 def ak_root_sw():
-    sw_code = """const CACHE_NAME = 'amarkhata-root-v8';
+    sw_code = """const CACHE_NAME = 'amarkhata-root-v9';
 const ASSETS = ['/', '/static/manifest.json', '/static/logo.png', '/static/bangla_qr.png'];
 
 self.addEventListener('install', (e) => {
