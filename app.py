@@ -1,4 +1,4 @@
-import os, threading, sqlite3, math, time, random, string, io, re
+import os, threading, sqlite3, math, time, random, string, io, re, json, requests
 from datetime import datetime
 from flask import Flask, render_template, request, jsonify, send_file
 import telebot
@@ -6,16 +6,104 @@ from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 
-BOT_TOKEN = "9055363036:AAHzyXReSU0LdRArCizYtx9LphFUdc-rUiQ"
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "9055363036:AAHzyXReSU0LdRArCizYtx9LphFUdc-rUiQ")
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "580782156567-p3qde5cpn80p1rpbe2k852ailu158m01.apps.googleusercontent.com")
-ADMIN_ID = 7086003511
-DEFAULT_APP_URL = "https://amarkhata-app.onrender.com"
+ADMIN_ID = int(os.environ.get("ADMIN_ID", "7086003511"))
+DEFAULT_APP_URL = os.environ.get("APP_URL", "https://amarkhata-app.onrender.com")
 DB_PATH = os.environ.get("DB_PATH", "amarkhata.db")
+TURSO_URL = os.environ.get("TURSO_DATABASE_URL", "").strip()
+TURSO_TOKEN = os.environ.get("TURSO_AUTH_TOKEN", "").strip()
 
 bot = telebot.TeleBot(BOT_TOKEN)
 app = Flask(__name__)
 
-conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+class TursoCursor:
+    def __init__(self, http_url, token):
+        self.http_url = http_url
+        self.token = token
+        self.sess = requests.Session()
+        self.sess.headers.update({"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"})
+        self.rows = []
+        self.idx = 0
+        self.lastrowid = 0
+        self.rowcount = 0
+
+    def _encode_arg(self, val):
+        if val is None:
+            return {"type": "null"}
+        if isinstance(val, bool):
+            return {"type": "integer", "value": "1" if val else "0"}
+        if isinstance(val, int):
+            return {"type": "integer", "value": str(val)}
+        if isinstance(val, float):
+            return {"type": "float", "value": val}
+        return {"type": "text", "value": str(val)}
+
+    def _decode_val(self, cell):
+        t = cell.get("type")
+        if t == "null":
+            return None
+        if t == "integer":
+            return int(cell.get("value", 0))
+        if t == "float":
+            return float(cell.get("value", 0.0))
+        return cell.get("value", "")
+
+    def execute(self, sql, params=()):
+        stmt = {"sql": sql}
+        if params:
+            stmt["args"] = [self._encode_arg(p) for p in params]
+        payload = {"requests": [{"type": "execute", "stmt": stmt}, {"type": "close"}]}
+        res = self.sess.post(self.http_url, json=payload, timeout=12)
+        res.raise_for_status()
+        data = res.json()
+        first = data.get("results", [{}])[0]
+        if first.get("type") == "error":
+            raise Exception(first.get("error", {}).get("message", "Turso SQL Error"))
+        resp = first.get("response", {}).get("result", {})
+        self.lastrowid = int(resp.get("last_insert_rowid") or 0)
+        self.rowcount = int(resp.get("affected_row_count") or 0)
+        raw_rows = resp.get("rows", [])
+        self.rows = [tuple(self._decode_val(cell) for cell in r) for r in raw_rows]
+        self.idx = 0
+        return self
+
+    def executemany(self, sql, seq_params):
+        for p in seq_params:
+            self.execute(sql, p)
+        return self
+
+    def fetchone(self):
+        if self.idx >= len(self.rows):
+            return None
+        row = self.rows[self.idx]
+        self.idx += 1
+        return row
+
+    def fetchall(self):
+        rem = self.rows[self.idx:]
+        self.idx = len(self.rows)
+        return rem
+
+class TursoConnection:
+    def __init__(self, db_url, token):
+        http_url = db_url.replace("libsql://", "https://").rstrip("/") + "/v2/pipeline"
+        self._cur = TursoCursor(http_url, token)
+
+    def cursor(self):
+        return self._cur
+
+    def commit(self):
+        pass
+
+    def close(self):
+        pass
+
+USE_TURSO = bool(TURSO_URL and TURSO_TOKEN)
+if USE_TURSO:
+    conn = TursoConnection(TURSO_URL, TURSO_TOKEN)
+else:
+    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
 c = conn.cursor()
 
 c.execute('''CREATE TABLE IF NOT EXISTS users (
@@ -28,8 +116,10 @@ c.execute('''CREATE TABLE IF NOT EXISTS users (
     plan_expiry INTEGER DEFAULT 0,
     pin_lock INTEGER DEFAULT 0,
     sms_bal INTEGER DEFAULT 0,
-    created_at TEXT
+    created_at TEXT,
+    email TEXT DEFAULT ''
 )''')
+
 c.execute('''CREATE TABLE IF NOT EXISTS businesses (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id TEXT,
@@ -69,6 +159,7 @@ c.execute('''CREATE TABLE IF NOT EXISTS cashbox (
     note TEXT,
     created_at TEXT
 )''')
+
 c.execute('''CREATE TABLE IF NOT EXISTS recharge_packs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     operator TEXT,
@@ -133,21 +224,6 @@ c.execute('''CREATE TABLE IF NOT EXISTS notes (
 
 c.execute('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, val TEXT)')
 conn.commit()
-for col_sql in [
-    "ALTER TABLE users ADD COLUMN pin_lock INTEGER DEFAULT 0",
-    "ALTER TABLE users ADD COLUMN sms_bal INTEGER DEFAULT 0",
-    "ALTER TABLE recharges ADD COLUMN pack_title TEXT DEFAULT 'Direct Recharge'",
-    "ALTER TABLE recharges ADD COLUMN order_date TEXT DEFAULT ''",
-    "ALTER TABLE recharges ADD COLUMN cashback REAL DEFAULT 0",
-    "ALTER TABLE transactions ADD COLUMN raw_date TEXT DEFAULT ''",
-    "ALTER TABLE recharge_packs ADD COLUMN sort_order INTEGER DEFAULT 999",
-    "ALTER TABLE users ADD COLUMN email TEXT DEFAULT ''"
-]:
-    try:
-        c.execute(col_sql)
-        conn.commit()
-    except Exception:
-        pass
 
 c.execute("SELECT COUNT(*) FROM recharge_packs")
 if c.fetchone()[0] == 0:
@@ -174,6 +250,7 @@ if c.fetchone()[0] == 0:
     ]
     c.executemany("INSERT INTO recharge_packs (operator, category, title, validity, price) VALUES (?, ?, ?, ?, ?)", DEFAULT_PACKS)
     conn.commit()
+
 def format_custom_date(raw_date_str):
     if not raw_date_str:
         return time.strftime("%d %b, %I:%M %p"), time.strftime("%Y-%m-%d")
@@ -208,31 +285,24 @@ def get_sms_prices():
         "650": int(get_setting("sms_650", "350"))
     }
 
-def trigger_cloud_sync(reason="Auto Sync"):
-    try:
-        conn.commit()
-    except Exception:
-        pass
-
-def silent_10min_checkpoint():
-    while True:
-        time.sleep(600)
-        try:
-            conn.commit()
-        except Exception:
-            pass
+def export_ak_json_backup():
+    data = {}
+    for tbl in ["users", "businesses", "parties", "transactions", "cashbox", "recharge_packs", "recharges", "deposits", "notices", "stocks", "notes"]:
+        c.execute(f"SELECT * FROM {tbl}")
+        data[tbl] = c.fetchall()
+    return json.dumps(data, ensure_ascii=False).encode("utf-8")
 
 def auto_backup_loop():
     while True:
         time.sleep(86400)
         if get_setting("auto_backup", "on") == "on":
             try:
-                conn.commit()
-                if os.path.exists(DB_PATH):
-                    with open(DB_PATH, 'rb') as f:
-                        bot.send_document(ADMIN_ID, f, caption="🔄 **Daily Auto AmarKhata Backup (24h)**\n⚠️ ডাটা রিস্টোর করতে এই ফাইলটি বটে পাঠান!", parse_mode="Markdown")
+                buf = io.BytesIO(export_ak_json_backup())
+                buf.name = f"amarkhata_backup_{time.strftime('%Y%m%d')}.json"
+                bot.send_document(ADMIN_ID, buf, caption="🔄 **Daily Auto AmarKhata Cloud Backup (JSON)**", parse_mode="Markdown")
             except Exception:
                 pass
+
 def gen_uid():
     while True:
         uid = "AK" + "".join(random.choices(string.digits, k=6))
@@ -259,7 +329,7 @@ def check_plan_active(uid):
 
 @app.route('/sw.js')
 def ak_root_sw():
-    sw_code = """const CACHE_NAME = 'amarkhata-root-v7';
+    sw_code = """const CACHE_NAME = 'amarkhata-root-v8';
 const ASSETS = ['/', '/static/manifest.json', '/static/logo.png', '/static/bangla_qr.png'];
 
 self.addEventListener('install', (e) => {
@@ -333,6 +403,11 @@ def ak_asset_links():
             "sha256_cert_fingerprints": [sha256_fp]
         }
     }])
+
+@app.before_request
+def check_maint_mode():
+    if request.path.startswith('/api/') and get_setting("maint_mode", "off") == "on":
+        return jsonify({"ok": False, "maint": True, "msg": "🛠️ অ্যাপ আপডেট চলছে (Maintenance Mode)! অনুগ্রহ করে ২ মিনিট পর চেষ্টা করুন।"})
 
 @app.route('/')
 def index():
@@ -1323,13 +1398,25 @@ def tg_users(m):
         msg += f"• `{uid}` ({name} - {phone}) ➔ **{round(bal, 2)} TK** [{plan}]\n"
     bot.reply_to(m, msg, parse_mode="Markdown")
 
+@bot.message_handler(commands=['maint_on'])
+def tg_maint_on(m):
+    if m.from_user.id == ADMIN_ID:
+        set_setting("maint_mode", "on")
+        bot.reply_to(m, "🛠️ **AmarKhata Maintenance Mode চালু হয়েছে!**", parse_mode="Markdown")
+
+@bot.message_handler(commands=['maint_off'])
+def tg_maint_off(m):
+    if m.from_user.id == ADMIN_ID:
+        set_setting("maint_mode", "off")
+        bot.reply_to(m, "🟢 **AmarKhata Maintenance Mode বন্ধ হয়েছে!**", parse_mode="Markdown")
+
 @bot.message_handler(commands=['backup'])
 def tg_backup(m):
     if m.from_user.id != ADMIN_ID:
         return
-    conn.commit()
-    with open(DB_PATH, 'rb') as f:
-        bot.send_document(ADMIN_ID, f, caption="💾 **AmarKhata Full Database Backup!**\n(ডাটা রিস্টোর করতে এই ফাইলটি বটে পাঠান)", parse_mode="Markdown")
+    buf = io.BytesIO(export_ak_json_backup())
+    buf.name = f"amarkhata_backup_{time.strftime('%Y%m%d_%H%M')}.json"
+    bot.send_document(ADMIN_ID, buf, caption="💾 **AmarKhata Full Cloud Backup (JSON)!**", parse_mode="Markdown")
 
 @bot.message_handler(content_types=['document'])
 def tg_restore_db(m):
@@ -1447,7 +1534,6 @@ def run_bot():
 
 if __name__ == "__main__":
     threading.Thread(target=run_bot, daemon=True).start()
-    threading.Thread(target=silent_10min_checkpoint, daemon=True).start()
     threading.Thread(target=auto_backup_loop, daemon=True).start()
     port = int(os.environ.get("PORT", 8080))
     app.run(host="0.0.0.0", port=port)
