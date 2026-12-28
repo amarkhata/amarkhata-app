@@ -1365,6 +1365,147 @@ async function submitForgotPin() {
   await akAlert(d.msg);
   if (d.ok) closeModal('forgotModal');
 }
+(function() {
+  var isPS = location.search.includes('playstore=1') || localStorage.getItem('ak_ps_mode') === '1';
+  if (isPS) localStorage.setItem('ak_ps_mode', '1');
+  var lang = localStorage.getItem('ak_lang') || ((navigator.language || '').toLowerCase().startsWith('bn') ? 'bn' : 'en');
+  var dMap = {
+    'ডিজিটাল বাকি হিসাব, মোবাইল রিচার্জ ও ওয়ালেট': 'Digital Due Ledger, Recharge & Wallet',
+    'আপনার বা দোকানের নাম': 'Your or Shop Name'
+  };
+    '১১ ডিজিটের মোবাইল নম্বর (01XXXXXXXXX)': '11-digit mobile number (01XXXXXXXXX)',
+    '৪-৬ সংখ্যার গোপন PIN': '4-6 digit secret PIN',
+    'আপনার অ্যাকাউন্টে লগইন করুন': 'Login to your account',
+    'নতুন অ্যাকাউন্ট খুলুন': 'Create new account',
+    'এগিয়ে যান ➔': 'Continue ➔',
+    'নতুন অ্যাকাউন্ট খুলতে এখানে ক্লিক করুন': 'Click here to create a new account',
+    'আগেই অ্যাকাউন্ট আছে? লগইন করুন': 'Already have an account? Login',
+    'PIN ভুলে গেছেন?': 'Forgot PIN?',
+    'সব পেমেন্টে Add Money একদম ফ্রি (০% চার্জ)!': 'Add Money free on all payments (0% charge)!',
+    'ইনস্ট্যান্ট ওয়ালেট ব্যালেন্স যোগ করুন ➔': 'Add instant wallet balance ➔',
+    'নতুন ব্যবসা': 'New Business',
+    'স্টক হিসাব': 'Stock Manager',
+    'ডেইলি Notes': 'Daily Notes',
+    'গ্রুপ তাগাদা': 'Group Reminder',
+    'মেসেজ কিনুন': 'Buy SMS',
+    'ব্যাকআপ ডাটা': 'Backup Data',
+    'গোল্ড প্ল্যান': 'Gold Plan',
+    'App ডাউনলোড': 'Download App',
+    'কাস্টমার তালিকা': 'Customer List',
+    '👁️ টাকা লুকান': '👁️ Hide Balance',
+    '🙈 টাকা দেখান': '🙈 Show Balance',
+    '+ নতুন কাস্টমার': '+ New Customer',
+    '🔍 নাম বা মোবাইল নম্বর দিয়ে খুঁজুন...': '🔍 Search by name or phone...',
+    'মোট পাবো (বাকি)': 'Total Receivable (Due)',
+    'মোট দেবো (দেনা)': 'Total Payable',
+    'বর্তমান ক্যাশ ব্যালেন্স': 'Current Cash Balance',
+    '+ ক্যাশ ইন (বেচা)': '+ Cash In (Sale)',
+    '- ক্যাশ আউট (খরচ)': '- Cash Out (Expense)',
+    'ক্যাশ লেনদেনের ইতিহাস': 'Cash Transaction History',
+    'টালি': 'Ledger',
+    'ক্যাশবক্স': 'Cashbox',
+    'QR কোড': 'QR Code',
+    'রিচার্জ': 'Recharge',
+    'মেনু': 'Menu',
+    'পাবো': 'Receivable',
+    'দেবো': 'Payable',
+    'দিলাম / বেচা': 'Gave / Sale',
+    'পেলাম / জমা': 'Got / Paid',
+    'সেভ করুন': 'Save',
+    'বন্ধ করুন': 'Close',
+    'ডিলিট করুন': 'Delete',
+    'আপডেট করুন': 'Update',
+    'লগআউট করুন': 'Logout'
+  };
+    'বান্ডেল': 'Bundle',
+    'ইন্টারনেট': 'Internet',
+    'মিনিট': 'Minutes',
+    'কলরেট': 'Call Rate',
+    'টাকা': 'Amount',
+    'টাকার পরিমাণ লিখুন (সর্বনিম্ন ২০৳)': 'Enter amount (Min 20 TK)',
+    'পরবর্তী (রিচার্জ করুন)': 'Next (Recharge Now)',
+    'সাম্প্রতিক রিচার্জ হিস্ট্রি': 'Recent Recharge History',
+    'অফার ও নোটিশ ইনবক্স': 'Offer & Notice Inbox',
+    'নতুন কাস্টমার / সাপ্লায়ার': 'New Customer / Supplier',
+    'কাস্টমার': 'Customer',
+    'সাপ্লায়ার': 'Supplier',
+    'কাস্টমার বা সাপ্লায়ারের নাম': 'Customer or Supplier Name',
+    'মোবাইল নম্বর (ঐচ্ছিক)': 'Mobile Number (Optional)',
+    'মোট দিলাম (বাকি/বেচা)': 'Total Gave (Due/Sale)',
+    'মোট পেলাম (পরিশোধ)': 'Total Got (Paid)',
+    'টাকার পরিমাণ লিখুন': 'Enter amount',
+    'বিবরণ': 'Note / Details',
+    'তাগাদা পাঠাই': 'Send Reminder',
+    'কাস্টমার স্টেটমেন্ট রিপোর্ট': 'Customer Statement Report',
+    'ডাউনলোড PDF': 'Download PDF',
+    'রিপোর্ট শেয়ার': 'Share Report',
+    'অ্যাপ সিকিউরিটি সেটিংস': 'App Security Settings',
+    'PIN পরিবর্তন করুন': 'Change PIN',
+    'সাপোর্ট ও অ্যাপ ডাউনলোড': 'Support & App Download'
+  };
+
+  var dKeys = Object.keys(dMap).sort(function(a, b) { return b.length - a.length; });
+  function trTxt(s) {
+    if (!s || typeof s !== 'string' || !/[\u0980-\u09FF]/.test(s)) return s;
+    for (var i = 0; i < dKeys.length; i++) {
+      if (s.indexOf(dKeys[i]) !== -1) s = s.split(dKeys[i]).join(dMap[dKeys[i]]);
+    }
+    return s;
+  }
+
+  function trDOM(root) {
+    if (lang !== 'en' || !root) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false), n;
+    while ((n = w.nextNode())) {
+      if (n.nodeValue && /[\u0980-\u09FF]/.test(n.nodeValue)) {
+        var t = trTxt(n.nodeValue);
+        if (t !== n.nodeValue) n.nodeValue = t;
+      }
+    }
+    if (root.querySelectorAll) {
+      root.querySelectorAll('[placeholder]').forEach(function(el) {
+        var ph = el.getAttribute('placeholder');
+        if (ph && /[\u0980-\u09FF]/.test(ph)) el.setAttribute('placeholder', trTxt(ph));
+      });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    if (isPS) {
+      document.querySelectorAll('[onclick*="depositModal"], .promo-grid, #nav-recharge, #tab-recharge').forEach(function(el) {
+        el.style.display = 'none';
+      });
+      var nav = document.querySelector('.nav');
+      if (nav) nav.style.gridTemplateColumns = 'repeat(4, 1fr)';
+    }
+
+    var topRight = document.querySelector('.biz-bar > div:last-child');
+    if (topRight) {
+      var btn = document.createElement('div');
+      btn.className = 'inbox-pill';
+      btn.style.cssText = 'border-radius:16px; padding:5px 9px; font-size:11px; font-weight:800;';
+      btn.innerText = lang === 'en' ? '🌐 বাংলা' : '🌐 EN';
+      btn.onclick = function() {
+        localStorage.setItem('ak_lang', lang === 'en' ? 'bn' : 'en');
+        location.reload();
+      };
+      topRight.insertBefore(btn, topRight.firstChild);
+    }
+
+    if (lang === 'en') {
+      trDOM(document.body);
+      new MutationObserver(function(muts) {
+        muts.forEach(function(m) {
+          if (m.type === 'childList') m.addedNodes.forEach(function(nd) { trDOM(nd); });
+          else if (m.type === 'characterData' && m.target && /[\u0980-\u09FF]/.test(m.target.nodeValue)) {
+            var tr = trTxt(m.target.nodeValue);
+            if (tr !== m.target.nodeValue) m.target.nodeValue = tr;
+          }
+        });
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+  });
+})();
 </script>
 </body>
 </html>
