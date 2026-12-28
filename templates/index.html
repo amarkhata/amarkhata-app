@@ -17,7 +17,7 @@
   }
   window.addEventListener('load', () => {
     if ('caches' in window) {
-      caches.open('amarkhata-root-v8').then((cache) => {
+      caches.open('amarkhata-root-v9').then((cache) => {
         cache.put('/', new Response('<!DOCTYPE html>' + document.documentElement.outerHTML, {
           headers: { 'Content-Type': 'text/html; charset=utf-8' }
         }));
