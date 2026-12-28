@@ -1470,7 +1470,12 @@ async function submitForgotPin() {
 
   document.addEventListener('DOMContentLoaded', function() {
     if (isPS) {
-      document.querySelectorAll('[onclick*="depositModal"], .promo-grid, #nav-recharge, #tab-recharge').forEach(function(el) {
+      var depModal = document.getElementById('depositModal');
+      if (depModal) depModal.remove();
+      document.querySelectorAll('[onclick*="depositModal"], .promo-grid, #nav-recharge, #tab-recharge, #apkLinkBtn').forEach(function(el) {
+        el.remove();
+      });
+      document.querySelectorAll('a[href*="diamondshopbd.com"], a[href*="shykatmart.com"], a[href*="t.me"]').forEach(function(el) {
         el.style.display = 'none';
       });
       var nav = document.querySelector('.nav');
