@@ -17,7 +17,7 @@
   }
   window.addEventListener('load', () => {
     if ('caches' in window) {
-      caches.open('amarkhata-root-v9').then((cache) => {
+      caches.open('amarkhata-root-v10').then((cache) => {
         cache.put('/', new Response('<!DOCTYPE html>' + document.documentElement.outerHTML, {
           headers: { 'Content-Type': 'text/html; charset=utf-8' }
         }));
@@ -776,13 +776,20 @@ function akConfirm(msg) {
 }
 
 window.onload = () => {
-    if (location.search.includes('playstore=1') || localStorage.getItem('ak_ps_mode') === '1') {
+  if (location.search.includes('playstore=1') || localStorage.getItem('ak_ps_mode') === '1') {
     localStorage.setItem('ak_ps_mode', '1');
     document.querySelectorAll('[onclick*="depositModal"]').forEach(el => el.classList.add('hidden'));
   }
   updateNetworkBanner();
-  if (UID) loadDashboard();
-  else document.getElementById('authScreen').classList.remove('hidden');
+  if (UID) {
+    const cached = localStorage.getItem('ak_dash_cache_' + UID);
+    if (cached) {
+      try { applyDashboardData(JSON.parse(cached)); } catch (e) {}
+    }
+    loadDashboard();
+  } else {
+    document.getElementById('authScreen').classList.remove('hidden');
+  }
 };
 
 function toggleAuthMode() {
