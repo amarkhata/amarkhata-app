@@ -17,7 +17,7 @@
   }
   window.addEventListener('load', () => {
     if ('caches' in window) {
-      caches.open('amarkhata-root-v14').then((cache) => {
+      caches.open('amarkhata-root-v15').then((cache) => {
         cache.put('/', new Response('<!DOCTYPE html>' + document.documentElement.outerHTML, {
           headers: { 'Content-Type': 'text/html; charset=utf-8' }
         }));
@@ -781,7 +781,6 @@ function akConfirm(msg) {
 window.onload = () => {
   if (location.search.includes('playstore=1') || localStorage.getItem('ak_ps_mode') === '1') {
     localStorage.setItem('ak_ps_mode', '1');
-    document.querySelectorAll('[onclick*="depositModal"]').forEach(el => el.classList.add('hidden'));
   }
   updateNetworkBanner();
   if (UID) {
@@ -1482,7 +1481,10 @@ async function submitForgotPin() {
     'Gmail ব্যাকআপ ও আমাদের অন্যান্য অ্যাপ': 'Gmail Backup & Our Other Apps',
     'কোনো কাস্টমার বা সাপ্লায়ার নেই': 'No customers or suppliers found',
     'কোনো ক্যাশ লেনদেন নেই': 'No cash transactions yet',
-    'নম্বর নেই': 'No phone'
+    'নম্বর নেই': 'No phone',
+    'মোবাইল রিচার্জ': 'Mobile Recharge',
+    '১১ ডিজিটের মোবাইল নম্বর': '11-digit mobile number',
+    'কোনো রিচার্জ হিস্ট্রি নেই': 'No recharge history yet',
   };
 
   var dKeys = Object.keys(dMap).sort(function(a, b) { return b.length - a.length; });
@@ -1543,7 +1545,7 @@ async function submitForgotPin() {
           el.parentElement.parentElement.style.display = 'none';
         }
       });
-      document.querySelectorAll('a[href*="diamondshopbd.com"], a[href*="shykatmart.com"], a[href*="t.me"]').forEach(function(el) {
+      document.querySelectorAll('a[href*="diamondshopbd.com"], a[href*="shykatmart.com"], a[href*="amarnote-app"], a[href*="chatga-adda"]').forEach(function(el) {
         el.style.display = 'none';
       });
     }
