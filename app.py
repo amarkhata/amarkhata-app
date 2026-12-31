@@ -267,7 +267,7 @@ def ak_ping():
 
 @app.route('/sw.js')
 def ak_root_sw():
-    sw_code = """const CACHE_NAME = 'amarkhata-root-v10';
+    sw_code = """const CACHE_NAME = 'amarkhata-root-v11';
 const ASSETS = ['/', '/static/manifest.json', '/static/logo.png', '/static/bangla_qr.png'];
 
 self.addEventListener('install', (e) => {
@@ -642,93 +642,73 @@ def api_download_pdf(pid):
     shop_name = u[0] if u else "AmarKhata"
     shop_phone = u[1] if u else ""
 
-    c.execute("SELECT tx_type, amount, note, created_at FROM transactions WHERE party_id = ? ORDER BY id ASC", (pid,))
+    if start_d and end_d:
+        c.execute("SELECT tx_type, amount, note, created_at FROM transactions WHERE party_id = ? AND raw_date >= ? AND raw_date <= ? ORDER BY id ASC", (pid, start_d, end_d))
+    else:
+        c.execute("SELECT tx_type, amount, note, created_at FROM transactions WHERE party_id = ? ORDER BY id ASC", (pid,))
     logs = c.fetchall()
 
-    buf = io.BytesIO()
-    pdf = canvas.Canvas(buf, pagesize=A4)
-    w, h = A4
-
-    pdf.setFont("Helvetica-Bold", 18)
-    pdf.setFillColorRGB(0.72, 0.11, 0.11)
-    pdf.drawString(40, h - 50, f"{shop_name}")
-    pdf.drawRightString(w - 40, h - 50, "AmarKhata")
-
-    pdf.setFont("Helvetica", 10)
-    pdf.setFillColorRGB(0.2, 0.2, 0.2)
-    pdf.drawString(40, h - 66, f"Mobile: {shop_phone}")
-
-    pdf.setFont("Helvetica-Bold", 13)
-    pdf.drawString(40, h - 95, f"Customer: {pname} ({pphone or 'No Phone'})")
-    pdf.setFont("Helvetica", 9.5)
-    range_txt = f"Period: {start_d} to {end_d}" if (start_d and end_d) else "All Transactions Statement"
-    pdf.drawString(40, h - 110, f"Generated: {time.strftime('%d %b %Y, %I:%M %p')} | {range_txt}")
-
-    y = h - 140
-    pdf.setFillColorRGB(0.95, 0.95, 0.95)
-    pdf.rect(40, y - 6, w - 80, 22, fill=1, stroke=0)
-    pdf.setFillColorRGB(0, 0, 0)
-    pdf.setFont("Helvetica-Bold", 10)
-    pdf.drawString(45, y, "Date & Balance")
-    pdf.drawString(185, y, "Note / Details")
-    pdf.drawRightString(445, y, "Dilam (Due)")
-    pdf.drawRightString(w - 45, y, "Pelam (Paid)")
-
-    y -= 24
+    import html as _html
     tot_d, tot_p, run_bal = 0, 0, 0
-    pdf.setFont("Helvetica", 9.5)
-
+    rows_html = ""
     for ttype, amt, note, dt in logs:
-        if y < 80:
-            pdf.showPage()
-            y = h - 50
         if ttype == "dilam":
             tot_d += amt
             run_bal += amt
+            d_txt, p_txt = f"{amt} ৳", "-"
         else:
             tot_p += amt
             run_bal -= amt
+            d_txt, p_txt = "-", f"{amt} ৳"
+        b_txt = f"পাবো {run_bal} ৳" if run_bal >= 0 else f"দেবো {abs(run_bal)} ৳"
+        rows_html += f"""<tr>
+          <td><strong>{_html.escape(str(dt))}</strong><br><small style="color:#64748b;">{_html.escape(str(note or '-'))} ({b_txt})</small></td>
+          <td style="text-align:right; color:#b91c1c; font-weight:700;">{d_txt}</td>
+          <td style="text-align:right; color:#15803d; font-weight:700;">{p_txt}</td>
+        </tr>"""
 
-        b_txt = f"Pabo {run_bal}" if run_bal >= 0 else f"Debo {abs(run_bal)}"
-        pdf.setFillColorRGB(0.15, 0.15, 0.15)
-        pdf.drawString(45, y, f"{dt} [{b_txt}]")
-        pdf.drawString(185, y, str(note or "-")[:35])
-
-        if ttype == "dilam":
-            pdf.setFillColorRGB(0.78, 0.16, 0.16)
-            pdf.drawRightString(445, y, f"{amt}")
-        else:
-            pdf.setFillColorRGB(0.18, 0.49, 0.2)
-            pdf.drawRightString(w - 45, y, f"{amt}")
-
-        pdf.setStrokeColorRGB(0.9, 0.9, 0.9)
-        pdf.line(40, y - 6, w - 40, y - 6)
-        y -= 22
-
-    y -= 6
-    pdf.setFont("Helvetica-Bold", 10.5)
-    pdf.setFillColorRGB(0, 0, 0)
-    pdf.drawRightString(340, y, "Total:")
-    pdf.setFillColorRGB(0.78, 0.16, 0.16)
-    pdf.drawRightString(445, y, f"{tot_d}")
-    pdf.setFillColorRGB(0.18, 0.49, 0.2)
-    pdf.drawRightString(w - 45, y, f"{tot_p}")
-
-    y -= 22
     net_bal = tot_d - tot_p
-    pdf.setFillColorRGB(0, 0, 0)
-    pdf.drawRightString(340, y, "Net Balance:")
-    if net_bal >= 0:
-        pdf.setFillColorRGB(0.78, 0.16, 0.16)
-        pdf.drawRightString(445, y, f"Pabo {net_bal} TK")
-    else:
-        pdf.setFillColorRGB(0.18, 0.49, 0.2)
-        pdf.drawRightString(w - 45, y, f"Debo {abs(net_bal)} TK")
+    net_txt = f"মোট পাবো: {net_bal} ৳" if net_bal >= 0 else f"মোট দেবো: {abs(net_bal)} ৳"
+    range_txt = f"সময়কাল: {start_d} থেকে {end_d}" if (start_d and end_d) else "সকল লেনদেনের স্টেটমেন্ট"
 
-    pdf.save()
-    buf.seek(0)
-    safe_name = "".join(ch if ch.isalnum() else "_" for ch in pname)
-    return send_file(buf, as_attachment=True, download_name=f"{safe_name}_AmarKhata.pdf", mimetype="application/pdf")
+    return f"""<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<title>{_html.escape(pname)} - AmarKhata Statement</title>
+<style>
+  body {{ font-family: 'Noto Sans Bengali', 'SolaimanLipi', Arial, sans-serif; max-width: 760px; margin: 20px auto; padding: 18px; color: #0f172a; }}
+  .hdr {{ display:flex; justify-content:space-between; border-bottom:2px solid #b91c1c; padding-bottom:10px; margin-bottom:14px; }}
+  table {{ width:100%; border-collapse:collapse; margin-top:12px; font-size:13.5px; }}
+  th {{ background:#f1f5f9; padding:8px; text-align:left; border-bottom:1.5px solid #cbd5e1; }}
+  td {{ padding:8px; border-bottom:1px solid #e2e8f0; }}
+  .print-btn {{ background:#b91c1c; color:#fff; border:none; padding:10px 18px; border-radius:8px; font-weight:700; cursor:pointer; margin-bottom:14px; }}
+  @media print {{ .print-btn {{ display:none; }} body {{ margin:0; padding:10px; }} }}
+</style>
+</head>
+<body onload="setTimeout(function(){{ window.print(); }}, 350);">
+  <button class="print-btn" onclick="window.print()">🖨️ Save as PDF / Print</button>
+  <div class="hdr">
+    <div><h2 style="margin:0; color:#b91c1c;">{_html.escape(shop_name)}</h2><div style="font-size:12.5px;">📞 {_html.escape(shop_phone)}</div></div>
+    <div style="text-align:right;"><strong style="color:#b91c1c;">📕 AmarKhata</strong><div style="font-size:11.5px; color:#64748b;">{time.strftime('%d %b %Y, %I:%M %p')}</div></div>
+  </div>
+  <div style="background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0;">
+    <strong>কাস্টমার:</strong> {_html.escape(pname)} ({_html.escape(pphone or 'নম্বর নেই')})<br>
+    <span style="font-size:12px; color:#475569;">{range_txt}</span>
+  </div>
+  <table>
+    <thead><tr><th>তারিখ ও বিবরণ</th><th style="text-align:right;">দিলাম (বাকি)</th><th style="text-align:right;">পেলাম (জমা)</th></tr></thead>
+    <tbody>{rows_html}</tbody>
+    <tfoot>
+      <tr style="background:#f8fafc; font-weight:800;">
+        <td>মোট হিসাব ({net_txt})</td>
+        <td style="text-align:right; color:#b91c1c;">{tot_d} ৳</td>
+        <td style="text-align:right; color:#15803d;">{tot_p} ৳</td>
+      </tr>
+    </tfoot>
+  </table>
+</body>
+</html>"""
 @app.route('/api/add_business', methods=['POST'])
 def api_add_business():
     d = request.json
