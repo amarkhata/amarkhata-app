@@ -267,7 +267,7 @@ def ak_ping():
 
 @app.route('/sw.js')
 def ak_root_sw():
-    sw_code = """const CACHE_NAME = 'amarkhata-root-v12';
+    sw_code = """const CACHE_NAME = 'amarkhata-root-v13';
 const ASSETS = ['/', '/static/manifest.json', '/static/logo.png', '/static/bangla_qr.png'];
 
 self.addEventListener('install', (e) => {
@@ -491,6 +491,11 @@ def api_dashboard(uid):
     exp_str = time.strftime("%d %b %Y", time.localtime(exp)) if exp > 0 else "Lifetime Free"
 
     biz_list = [{"id": r[0], "name": r[1], "is_primary": r[2]} for r in biz_rows]
+    if not biz_list:
+        c.execute("INSERT INTO businesses (user_id, biz_name, is_primary) VALUES (?, ?, 1)", (uid, u[1] or "My Business"))
+        conn.commit()
+        c.execute("SELECT id, biz_name, is_primary FROM businesses WHERE user_id = ?", (uid,))
+        biz_list = [{"id": r[0], "name": r[1], "is_primary": r[2]} for r in c.fetchall()]
     active_biz = request.args.get("biz_id", type=int)
     if not active_biz and biz_list:
         active_biz = biz_list[0]["id"]
