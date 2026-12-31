@@ -17,7 +17,7 @@
   }
   window.addEventListener('load', () => {
     if ('caches' in window) {
-      caches.open('amarkhata-root-v17').then((cache) => {
+      caches.open('amarkhata-root-v18').then((cache) => {
         cache.put('/', new Response('<!DOCTYPE html>' + document.documentElement.outerHTML, {
           headers: { 'Content-Type': 'text/html; charset=utf-8' }
         }));
@@ -1432,7 +1432,7 @@ async function submitForgotPin() {
     'ইন্টারনেট': 'Internet',
     'মিনিট': 'Minutes',
     'কলরেট': 'Call Rate',
-    'টাকা': 'Amount',
+    'টাকা': 'TK',
     'টাকার পরিমাণ লিখুন (সর্বনিম্ন ২০৳)': 'Enter amount (Min 20 TK)',
     'পরবর্তী (রিচার্জ করুন)': 'Next (Recharge Now)',
     'সাম্প্রতিক রিচার্জ হিস্ট্রি': 'Recent Recharge History',
@@ -1489,6 +1489,8 @@ async function submitForgotPin() {
     'অফার চলছে! মোবাইল রিচার্জে হাজারে': 'Offer! Instant cashback on mobile recharge:',
     'টাকা': 'TK',
     'ইনস্ট্যান্ট ক্যাশব্যাক বোনাস!': 'instant cashback bonus!',
+    'টাকা লুকান': 'Hide Balance',
+    'টাকা দেখান': 'Show Balance',
     'যেকোনো ব্যাংক অ্যাপ, bKash, Nagad বা Rocket থেকে স্ক্যান করে পেমেন্ট করুন': 'Scan & pay from any Bank App, bKash, Nagad, or Rocket',
     'QR পেমেন্ট করে TrxID সাবমিট করুন': 'Submit TrxID after QR Payment',
     'ওয়ালেটে টাকা যোগ করুন (০% চার্জ)': 'Add Money to Wallet (0% Charge)',
@@ -1549,7 +1551,7 @@ async function submitForgotPin() {
     var authB = document.getElementById('akAuthLangBtn');
     if (authB) authB.innerText = lang === 'en' ? '🌐 বাংলা' : '🌐 English';
     if (isPS) {
-      document.querySelectorAll('.promo-grid, #apkLinkBtn, [onclick*="installPwaApp"], [onclick*="switchTab(\'menu\')"]').forEach(function(el) {
+      document.querySelectorAll('.promo-grid, #apkLinkBtn, [onclick*="installPwaApp"], .q-item[onclick*="menu"]').forEach(function(el) {
         el.style.display = 'none';
       });
       document.querySelectorAll('[onclick*="buySub"], [onclick*="smsBuyModal"]').forEach(function(el) {
