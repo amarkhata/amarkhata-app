@@ -267,7 +267,7 @@ def ak_ping():
 
 @app.route('/sw.js')
 def ak_root_sw():
-    sw_code = """const CACHE_NAME = 'amarkhata-root-v15';
+    sw_code = """const CACHE_NAME = 'amarkhata-root-v16';
 const ASSETS = ['/', '/static/manifest.json', '/static/logo.png', '/static/bangla_qr.png'];
 
 self.addEventListener('install', (e) => {
@@ -332,7 +332,7 @@ def ak_privacy_policy():
 
 @app.route('/.well-known/assetlinks.json')
 def ak_asset_links():
-    sha256_fp = os.environ.get("SHA256_FINGERPRINT", "81:A9:36:31:6D:00:4A:9A:4F:C8:D0:BE:62:95:76:C0:47:7D:F8:9A:D3:D8:71:82:94:98:51:6F:09:6E:B0:3F")
+    sha256_fp = os.environ.get("SHA256_FINGERPRINT", "9E:50:1D:04:C2:32:F1:76:26:CE:D6:50:53:E8:21:B3:F2:9F:65:1D:2C:0F:18:DA:3C:E7:18:40:E0:69:1F:7A")
     return jsonify([{
         "relation": ["delegate_permission/common.handle_all_urls"],
         "target": {
