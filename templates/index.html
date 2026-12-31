@@ -17,7 +17,7 @@
   }
   window.addEventListener('load', () => {
     if ('caches' in window) {
-      caches.open('amarkhata-root-v16').then((cache) => {
+      caches.open('amarkhata-root-v17').then((cache) => {
         cache.put('/', new Response('<!DOCTYPE html>' + document.documentElement.outerHTML, {
           headers: { 'Content-Type': 'text/html; charset=utf-8' }
         }));
@@ -1485,6 +1485,20 @@ async function submitForgotPin() {
     'মোবাইল রিচার্জ': 'Mobile Recharge',
     '১১ ডিজিটের মোবাইল নম্বর': '11-digit mobile number',
     'কোনো রিচার্জ হিস্ট্রি নেই': 'No recharge history yet',
+    'ওয়ালেট ব্যালেন্স': 'Wallet Balance',
+    'অফার চলছে! মোবাইল রিচার্জে হাজারে': 'Offer! Instant cashback on mobile recharge:',
+    'টাকা': 'TK',
+    'ইনস্ট্যান্ট ক্যাশব্যাক বোনাস!': 'instant cashback bonus!',
+    'যেকোনো ব্যাংক অ্যাপ, bKash, Nagad বা Rocket থেকে স্ক্যান করে পেমেন্ট করুন': 'Scan & pay from any Bank App, bKash, Nagad, or Rocket',
+    'QR পেমেন্ট করে TrxID সাবমিট করুন': 'Submit TrxID after QR Payment',
+    'ওয়ালেটে টাকা যোগ করুন (০% চার্জ)': 'Add Money to Wallet (0% Charge)',
+    'টাকার পরিমাণ (সর্বনিম্ন ২০৳)': 'Enter Amount (Min 20 TK)',
+    'Transaction ID (TrxID) লিখুন': 'Enter Transaction ID (TrxID)',
+    'সাবমিট করুন': 'Submit',
+    'অফলাইন অ্যাপ (APK) ডাউনলোড': 'Download App',
+    'টালি-মেসেজ:': 'Ledger SMS:',
+    'ইনবক্সে কোনো নতুন অফার বা নোটিশ নেই': 'No new offers or notices in inbox',
+    'ইনবক্সে কোনো অফার বা নোটিশ নেই': 'No offers or notices in inbox'
   };
 
   var dKeys = Object.keys(dMap).sort(function(a, b) { return b.length - a.length; });
@@ -1535,7 +1549,7 @@ async function submitForgotPin() {
     var authB = document.getElementById('akAuthLangBtn');
     if (authB) authB.innerText = lang === 'en' ? '🌐 বাংলা' : '🌐 English';
     if (isPS) {
-      document.querySelectorAll('.promo-grid, #apkLinkBtn, [onclick*="installPwaApp"]').forEach(function(el) {
+      document.querySelectorAll('.promo-grid, #apkLinkBtn, [onclick*="installPwaApp"], [onclick*="switchTab(\'menu\')"]').forEach(function(el) {
         el.style.display = 'none';
       });
       document.querySelectorAll('[onclick*="buySub"], [onclick*="smsBuyModal"]').forEach(function(el) {
