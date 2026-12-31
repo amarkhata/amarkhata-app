@@ -267,7 +267,7 @@ def ak_ping():
 
 @app.route('/sw.js')
 def ak_root_sw():
-    sw_code = """const CACHE_NAME = 'amarkhata-root-v14';
+    sw_code = """const CACHE_NAME = 'amarkhata-root-v15';
 const ASSETS = ['/', '/static/manifest.json', '/static/logo.png', '/static/bangla_qr.png'];
 
 self.addEventListener('install', (e) => {
