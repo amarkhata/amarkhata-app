@@ -17,7 +17,7 @@
   }
   window.addEventListener('load', () => {
     if ('caches' in window) {
-      caches.open('amarkhata-root-v13').then((cache) => {
+      caches.open('amarkhata-root-v14').then((cache) => {
         cache.put('/', new Response('<!DOCTYPE html>' + document.documentElement.outerHTML, {
           headers: { 'Content-Type': 'text/html; charset=utf-8' }
         }));
@@ -1510,8 +1510,26 @@ async function submitForgotPin() {
       });
     }
   }
+    function setupBackButton() {
+    try { history.pushState({ akGuard: 1 }, '', location.href); } catch (e) {}
+    window.addEventListener('popstate', function() {
+      var openModals = Array.from(document.querySelectorAll('.modal:not(.hidden)'));
+      if (openModals.length > 0) {
+        openModals[openModals.length - 1].classList.add('hidden');
+        try { history.pushState({ akGuard: 1 }, '', location.href); } catch (e) {}
+        return;
+      }
+      var activeTab = document.querySelector('.nav-btn.active');
+      if (activeTab && activeTab.id !== 'nav-tally' && typeof switchTab === 'function') {
+        switchTab('tally');
+        try { history.pushState({ akGuard: 1 }, '', location.href); } catch (e) {}
+        return;
+      }
+    });
+  }
 
   function initAkLangUI() {
+    setupBackButton();
     var authB = document.getElementById('akAuthLangBtn');
     if (authB) authB.innerText = lang === 'en' ? '🌐 বাংলা' : '🌐 English';
     if (isPS) {
