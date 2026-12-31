@@ -17,7 +17,7 @@
   }
   window.addEventListener('load', () => {
     if ('caches' in window) {
-      caches.open('amarkhata-root-v10').then((cache) => {
+      caches.open('amarkhata-root-v11').then((cache) => {
         cache.put('/', new Response('<!DOCTYPE html>' + document.documentElement.outerHTML, {
           headers: { 'Content-Type': 'text/html; charset=utf-8' }
         }));
@@ -93,6 +93,9 @@
 <!-- Premium Auth Screen -->
 <div id="authScreen" class="auth-wrap hidden">
   <div class="auth-card">
+    <div style="display:flex; justify-content:flex-end; margin-bottom:6px;">
+      <button type="button" id="akAuthLangBtn" style="background:#f1f5f9; border:1px solid #e2e8f0; border-radius:10px; padding:5px 10px; font-size:11.5px; font-weight:800; cursor:pointer;" onclick="localStorage.setItem('ak_lang', (localStorage.getItem('ak_lang') || 'en') === 'en' ? 'bn' : 'en'); location.reload();">🌐 বাংলা</button>
+    </div>
 <img src="/static/logo.png" alt="AmarKhata Logo" style="width:72px; height:72px; border-radius:18px; display:block; margin:0 auto 12px; box-shadow:0 8px 20px rgba(185, 28, 28, 0.35);">
     <h2 style="text-align:center; color:var(--text); font-size:22px; font-weight:800; margin-bottom:4px;">আমারখাতা (AmarKhata)</h2>
     <p style="text-align:center; color:var(--muted); font-size:13px; margin-bottom:18px;">ডিজিটাল বাকি হিসাব, মোবাইল রিচার্জ ও ওয়ালেট</p>
@@ -1378,7 +1381,7 @@ async function submitForgotPin() {
 (function() {
   var isPS = location.search.includes('playstore=1') || localStorage.getItem('ak_ps_mode') === '1';
   if (isPS) localStorage.setItem('ak_ps_mode', '1');
-  var lang = localStorage.getItem('ak_lang') || ((navigator.language || '').toLowerCase().startsWith('bn') ? 'bn' : 'en');
+  var lang = localStorage.getItem('ak_lang') || 'en';
   var dMap = {
     'অফলাইন মোড: আপনি পুরনো হিসাব দেখতে পারবেন (নতুন এন্ট্রি করতে ইন্টারনেট চালু করুন)': 'Offline Mode: View old records (Turn on internet for new entries)',
     'ডিজিটাল বাকি হিসাব, মোবাইল রিচার্জ ও ওয়ালেট': 'Digital Due Ledger, Recharge & Wallet',
@@ -1450,7 +1453,36 @@ async function submitForgotPin() {
     'রিপোর্ট শেয়ার': 'Share Report',
     'অ্যাপ সিকিউরিটি সেটিংস': 'App Security Settings',
     'PIN পরিবর্তন করুন': 'Change PIN',
-    'সাপোর্ট ও অ্যাপ ডাউনলোড': 'Support & App Download'
+    'সাপোর্ট ও অ্যাপ ডাউনলোড': 'Support & App Download',
+    'স্টক হিসাব (Stock Manager)': 'Stock Manager',
+    'পণ্যের নাম (যেমন: চাল / চিনি / তেল)': 'Product Name (e.g. Rice / Sugar / Oil)',
+    'পরিমাণ': 'Qty',
+    'ক্রয় দর': 'Buy Price',
+    'বিক্রয় দর': 'Sell Price',
+    '+ স্টকে পণ্য যোগ করুন': '+ Add Item to Stock',
+    'ডেইলি বিজনেস নোটস': 'Daily Business Notes',
+    'নোটের শিরোনাম (যেমন: বাজার লিস্ট)': 'Note Title (e.g. Shopping List)',
+    'বিস্তারিত নোট লিখুন...': 'Write details...',
+    '✅ নোট সেভ করুন': '✅ Save Note',
+    'গ্রুপ তাগাদা (বকেয়া তালিকা)': 'Group Reminder (Due List)',
+    'যাদের কাছে টাকা পাবেন তাদের সরাসরি তাগাদা পাঠান:': 'Send direct reminders to due customers:',
+    'ডাটা ব্যাকআপ স্ট্যাটাস': 'Data Backup Status',
+    'সব ডাটা অফলাইন ও ক্লাউডে নিরাপদ আছে।': 'All data is safe offline and in the cloud.',
+    'সর্বশেষ ব্যাকআপঃ': 'Last Backup:',
+    'এখনই আপডেট হয়েছে': 'Just updated',
+    '🔄 এখনই ডাটা সিঙ্ক করুন': '🔄 Sync Data Now',
+    'টালি-মেসেজ প্যাক কিনুন': 'Buy Tally SMS Pack',
+    'বর্তমান ব্যালেন্স:': 'Current Balance:',
+    'নতুন ব্যবসা যোগ করুন': 'Add New Business',
+    'নতুন ব্যবসার নাম লিখুন': 'Enter new business name',
+    '+ যোগ করুন': '+ Add',
+    'বর্তমান প্ল্যান:': 'Current Plan:',
+    'লেনদেন ও এন্ট্রি PIN লক': 'Transaction PIN Lock',
+    'চালু থাকলে টাকা লেনদেনে PIN চাইবে': 'Requires PIN for transactions when enabled',
+    'Gmail ব্যাকআপ ও আমাদের অন্যান্য অ্যাপ': 'Gmail Backup & Our Other Apps',
+    'কোনো কাস্টমার বা সাপ্লায়ার নেই': 'No customers or suppliers found',
+    'কোনো ক্যাশ লেনদেন নেই': 'No cash transactions yet',
+    'নম্বর নেই': 'No phone'
   };
 
   var dKeys = Object.keys(dMap).sort(function(a, b) { return b.length - a.length; });
@@ -1480,6 +1512,8 @@ async function submitForgotPin() {
   }
 
   function initAkLangUI() {
+    var authB = document.getElementById('akAuthLangBtn');
+    if (authB) authB.innerText = lang === 'en' ? '🌐 বাংলা' : '🌐 English';
     if (isPS) {
       var depModal = document.getElementById('depositModal');
       if (depModal) depModal.remove();
