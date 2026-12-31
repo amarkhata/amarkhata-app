@@ -17,7 +17,7 @@
   }
   window.addEventListener('load', () => {
     if ('caches' in window) {
-      caches.open('amarkhata-root-v11').then((cache) => {
+      caches.open('amarkhata-root-v12').then((cache) => {
         cache.put('/', new Response('<!DOCTYPE html>' + document.documentElement.outerHTML, {
           headers: { 'Content-Type': 'text/html; charset=utf-8' }
         }));
@@ -1517,14 +1517,18 @@ async function submitForgotPin() {
     if (isPS) {
       var depModal = document.getElementById('depositModal');
       if (depModal) depModal.remove();
-      document.querySelectorAll('[onclick*="depositModal"], .promo-grid, #nav-recharge, #tab-recharge, #apkLinkBtn').forEach(function(el) {
+      document.querySelectorAll('[onclick*="depositModal"], .promo-grid, #nav-recharge, #tab-recharge, #nav-qr, #tab-qr, #apkLinkBtn').forEach(function(el) {
         el.remove();
+      });
+      document.querySelectorAll('[onclick*="buySub"], [onclick*="smsBuyModal"]').forEach(function(el) {
+        var card = el.closest('.card, .q-item');
+        if (card) card.style.display = 'none';
       });
       document.querySelectorAll('a[href*="diamondshopbd.com"], a[href*="shykatmart.com"], a[href*="t.me"]').forEach(function(el) {
         el.style.display = 'none';
       });
       var nav = document.querySelector('.nav');
-      if (nav) nav.style.gridTemplateColumns = 'repeat(4, 1fr)';
+      if (nav) nav.style.gridTemplateColumns = 'repeat(3, 1fr)';
     }
 
     var topRight = document.querySelector('.biz-bar > div:last-child');
