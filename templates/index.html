@@ -34,7 +34,7 @@
   }
   window.addEventListener('load', () => {
     if ('caches' in window) {
-      caches.open('amarkhata-root-v23').then((cache) => {
+      caches.open('amarkhata-root-v24').then((cache) => {
         cache.put('/', new Response('<!DOCTYPE html>' + document.documentElement.outerHTML, {
           headers: { 'Content-Type': 'text/html; charset=utf-8' }
         }));
@@ -90,7 +90,7 @@
   .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--border); padding: 6px 0; z-index: 50; }
   .nav-btn { text-align: center; font-size: 11px; color: var(--muted); font-weight: 600; cursor: pointer; padding: 4px 0; }
   .nav-btn.active { color: var(--primary); }
-  .nav-btn span { display: block; font-size: 19px; margin-bottom: 2px; }
+  .nav-btn span { display: block; font-size: 19px; line-height: 22px; height: 22px; margin-bottom: 2px; }
   .modal { position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
   .modal-box { background: #fff; width: 100%; max-width: 500px; border-radius: 20px 20px 0 0; padding: 18px; max-height: 92vh; overflow-y: auto; }
   .tx-table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -348,7 +348,7 @@
     <div class="nav-btn active" id="nav-tally" onclick="switchTab('tally')"><span>📕</span>টালি</div>
     <div class="nav-btn" id="nav-cash" onclick="switchTab('cash')"><span>📥</span>ক্যাশবক্স</div>
     <div class="nav-btn" id="nav-recharge" onclick="switchTab('recharge')"><span>📱</span>রিচার্জ</div>
-    <div class="nav-btn" id="nav-menu" onclick="switchTab('menu')"><span>☰</span>মেনু</div>
+    <div class="nav-btn" id="nav-menu" onclick="switchTab('menu')"><span>⚙️</span>মেনু</div>
   </div>
 </div>
 <!-- Stock Management Modal -->
