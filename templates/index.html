@@ -34,7 +34,7 @@
   }
   window.addEventListener('load', () => {
     if ('caches' in window) {
-      caches.open('amarkhata-root-v21').then((cache) => {
+      caches.open('amarkhata-root-v22').then((cache) => {
         cache.put('/', new Response('<!DOCTYPE html>' + document.documentElement.outerHTML, {
           headers: { 'Content-Type': 'text/html; charset=utf-8' }
         }));
@@ -678,7 +678,7 @@ async function handleAkGoogleLogin(response) {
 
 function akPrompt(msg, ph = 'example@gmail.com') {
   return new Promise(resolve => {
-    document.getElementById('akPromptMsg').innerText = msg;
+    document.getElementById('akPromptMsg').innerText = window.akTr ? window.akTr(msg) : msg;
     const inp = document.getElementById('akPromptInp');
     inp.value = '';
     inp.placeholder = ph;
@@ -764,7 +764,7 @@ function updatePrivacyUI() {
 
 function akAlert(msg) {
   return new Promise(resolve => {
-    document.getElementById('akDialogMsg').innerText = msg;
+    document.getElementById('akDialogMsg').innerText = window.akTr ? window.akTr(msg) : msg;
     document.getElementById('akCancelBtn').classList.add('hidden');
     document.getElementById('akDialogBtns').style.gridTemplateColumns = '1fr';
     openModal('akDialogModal');
@@ -774,7 +774,7 @@ function akAlert(msg) {
 
 function akConfirm(msg) {
   return new Promise(resolve => {
-    document.getElementById('akDialogMsg').innerText = msg;
+    document.getElementById1. ('akDialogMsg').innerText = window.akTr ? window.akTr(msg) : msg;
     document.getElementById('akCancelBtn').classList.remove('hidden');
     document.getElementById('akDialogBtns').style.gridTemplateColumns = '1fr 1fr';
     openModal('akDialogModal');
@@ -1528,7 +1528,60 @@ async function submitForgotPin() {
     'ভুল PIN দিয়েছেন!': 'Incorrect PIN!',
     'রিচার্জ অর্ডার সাবমিট হয়েছে! স্ট্যাটাস: Processing...': 'Recharge order submitted! Status: Processing...',
     'ওয়ালেটে পর্যাপ্ত ব্যালেন্স নেই! আগে Add Money করুন।': 'Insufficient wallet balance! Please Add Money first.',
-    'রিকোয়েস্ট পাঠানো হয়েছে! অ্যাডমিন ভেরিফাই করলে': 'Request submitted! After admin verification,'
+    'রিকোয়েস্ট পাঠানো হয়েছে! অ্যাডমিন ভেরিফাই করলে': 'Request submitted! After admin verification,',
+        'সর্বনিম্ন ২০ টাকা এবং সঠিক TrxID দিন!': 'Enter minimum 20 TK and a valid TrxID!',
+    'আপনার Gmail অ্যাকাউন্ট লিখুন (যেমন: example@gmail.com):': 'Enter your Gmail account (e.g. example@gmail.com):',
+    '— অথবা মোবাইল নম্বর দিয়ে —': '— Or with mobile number —',
+    'অফার চলছে! মোবাইল রিচার্জে হাজারে': 'Offer! Instant cashback on recharge:',
+    'ইনস্ট্যান্ট ক্যাশব্যাক বোনাস!': 'instant cashback bonus!',
+    'টাকা লুকান': 'Hide Balance',
+    'টাকা দেখান': 'Show Balance',
+    'এডিট': 'Edit',
+    'রিপোর্ট': 'Report',
+    'তারিখ ও': 'Date &',
+    'দিলাম': 'Gave',
+    'পেলাম': 'Got',
+    'লেনদেন এডিট / ডিলিট': 'Edit / Delete Transaction',
+    'লিখুন': 'here',
+    'আপনি কি নিশ্চিতভাবে এই লেনদেনটি ডিলিট করতে চান?': 'Are you sure you want to delete this transaction?',
+    'লেনদেন ও তারিখ সফলভাবে এডিট হয়েছে!': 'Transaction & date updated successfully!',
+    'লেনদেনটি ডিলিট ও ব্যালেন্স সমন্বয় করা হয়েছে!': 'Transaction deleted & balance adjusted!',
+    'সঠিক টাকার পরিমাণ দিন!': 'Enter a valid amount!',
+    'সঠিক টাকার পরিমাণ লিখুন!': 'Enter a valid amount!',
+    'আপনি কি নিশ্চিতভাবে': 'Are you sure you want to delete',
+    'এবং তার সব লেনদেন ডিলিট করতে চান?': 'and all their transactions?',
+    'কাস্টমার/সাপ্লায়ার ডিলিট করা হয়েছে!': 'Customer/Supplier deleted!',
+    'প্রোফাইল সফলভাবে আপডেট হয়েছে!': 'Profile updated successfully!',
+    'কাস্টমার প্রোফাইল এডিট / ডিলিট': 'Edit / Delete Customer Profile',
+    'কাস্টমারের নাম': 'Customer Name',
+    'মোবাইল নম্বর': 'Mobile Number',
+    'কোনো লেনদেন নেই': 'No transactions yet',
+    'সময়কাল:': 'Period:',
+    'থেকে': 'to',
+    'সকল লেনদেনের স্টেটমেন্ট': 'All Transactions Statement',
+    'মোট হিসাব': 'Total Summary',
+    'মোট পাবো:': 'Total Receivable:',
+    'মোট দেবো:': 'Total Payable:',
+    '১টি': '1',
+    '২টি': '2',
+    '৩টি': '3',
+    '৪টি': '4',
+    '৫টি': '5',
+    '৬টি': '6',
+    '৭টি': '7',
+    '৮টি': '8',
+    '৯টি': '9',
+    '০টি': '0',
+    '১': '1',
+    '২': '2',
+    '৩': '3',
+    '৪': '4',
+    '৫': '5',
+    '৬': '6',
+    '৭': '7',
+    '৮': '8',
+    '৯': '9',
+    '০': '0'
   };
 
   var dKeys = Object.keys(dMap).sort(function(a, b) { return b.length - a.length; });
@@ -1540,8 +1593,17 @@ async function submitForgotPin() {
     return s;
   }
 
+  window.akTr = function(s) { return lang === 'en' ? trTxt(s) : s; };
+
   function trDOM(root) {
     if (lang !== 'en' || !root) return;
+    if (root.nodeType === 3) {
+      if (root.nodeValue && /[\u0980-\u09FF]/.test(root.nodeValue)) {
+        var t0 = trTxt(root.nodeValue);
+        if (t0 !== root.nodeValue) root.nodeValue = t0;
+      }
+      return;
+    }
     var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false), n;
     while ((n = w.nextNode())) {
       if (n.nodeValue && /[\u0980-\u09FF]/.test(n.nodeValue)) {
