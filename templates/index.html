@@ -34,7 +34,7 @@
   }
   window.addEventListener('load', () => {
     if ('caches' in window) {
-      caches.open('amarkhata-root-v22').then((cache) => {
+      caches.open('amarkhata-root-v23').then((cache) => {
         cache.put('/', new Response('<!DOCTYPE html>' + document.documentElement.outerHTML, {
           headers: { 'Content-Type': 'text/html; charset=utf-8' }
         }));
@@ -774,7 +774,7 @@ function akAlert(msg) {
 
 function akConfirm(msg) {
   return new Promise(resolve => {
-    document.getElementById1. ('akDialogMsg').innerText = window.akTr ? window.akTr(msg) : msg;
+    document.getElementById('akDialogMsg').innerText = window.akTr ? window.akTr(msg) : msg;
     document.getElementById('akCancelBtn').classList.remove('hidden');
     document.getElementById('akDialogBtns').style.gridTemplateColumns = '1fr 1fr';
     openModal('akDialogModal');
