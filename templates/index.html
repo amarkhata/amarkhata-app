@@ -9,6 +9,23 @@
 <link rel="apple-touch-icon" href="/static/logo.png">
 <title>AmarKhata - ডিজিটাল টালিখাতা ও রিচার্জ</title>
 <script>
+  if (location.search.includes('playstore=1') || localStorage.getItem('ak_ps_mode') === '1') {
+    localStorage.setItem('ak_ps_mode', '1');
+    document.documentElement.classList.add('ps-mode');
+  }
+</script>
+<style>
+  html.ps-mode .promo-grid,
+  html.ps-mode #apkLinkBtn,
+  html.ps-mode [onclick*="installPwaApp"],
+  html.ps-mode .q-item[onclick*="menu"],
+  html.ps-mode .q-item[onclick*="smsBuyModal"],
+  html.ps-mode a[href*="diamondshopbd.com"],
+  html.ps-mode a[href*="shykatmart.com"],
+  html.ps-mode a[href*="amarnote-app"],
+  html.ps-mode a[href*="chatga-adda"] { display: none !important; }
+</style>
+<script>
   if (navigator.onLine) {
     const gSc = document.createElement('script');
     gSc.src = 'https://' + 'accounts.' + 'google.com' + '/gsi/client';
@@ -216,16 +233,6 @@
     </div>
   </div>
 
-  <!-- Tab 3: Bangla QR -->
-  <div id="tab-qr" class="hidden">
-    <div class="card" style="text-align:center;">
-      <h3 style="color:var(--primary); margin-bottom:4px;">Bangla QR Payment (০% চার্জ)</h3>
-      <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">যেকোনো ব্যাংক অ্যাপ, bKash, Nagad বা Rocket থেকে স্ক্যান করে পেমেন্ট করুন</p>
-      <img src="/static/bangla_qr.png" alt="SHYKAT PHARMACY QR" style="width:240px; max-width:100%; border-radius:12px; border:1px solid var(--border); padding:6px;">
-      <p style="font-weight:700; margin-top:8px;">Merchant: SHYKAT PHARMACY</p>
-      <button class="btn btn-red" style="margin-top:12px;" onclick="openModal('depositModal')">QR পেমেন্ট করে TrxID সাবমিট করুন</button>
-    </div>
-  </div>
   <!-- Tab 4: Mobile Recharge -->
   <div id="tab-recharge" class="hidden">
     <div id="recCbBanner" class="cb-banner hidden">🎁 <span id="recCbTxt"></span></div>
@@ -337,10 +344,9 @@
   </div>
 
   <!-- Bottom Navigation -->
-  <div class="nav">
+  <div class="nav" style="grid-template-columns: repeat(4, 1fr);">
     <div class="nav-btn active" id="nav-tally" onclick="switchTab('tally')"><span>📕</span>টালি</div>
     <div class="nav-btn" id="nav-cash" onclick="switchTab('cash')"><span>📥</span>ক্যাশবক্স</div>
-    <div class="nav-btn" id="nav-qr" onclick="switchTab('qr')"><span>🏁</span>QR কোড</div>
     <div class="nav-btn" id="nav-recharge" onclick="switchTab('recharge')"><span>📱</span>রিচার্জ</div>
     <div class="nav-btn" id="nav-menu" onclick="switchTab('menu')"><span>☰</span>মেনু</div>
   </div>
@@ -552,7 +558,6 @@
       <option value="bKash Merchant">bKash Merchant (01609471814)</option>
       <option value="Nagad Personal">Nagad Personal (01871152122)</option>
       <option value="Rocket Personal">Rocket Personal (01607518848)</option>
-      <option value="Bangla QR Payment">Bangla QR Payment</option>
     </select>
     <input type="number" id="depAmt" placeholder="টাকার পরিমাণ (সর্বনিম্ন ২০৳)">
     <input type="text" id="depTrx" placeholder="Transaction ID (TrxID) লিখুন">
@@ -829,7 +834,7 @@ function openModal(id) { document.getElementById(id).classList.remove('hidden');
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
 function switchTab(t) {
-  ['tally', 'cash', 'qr', 'recharge', 'menu'].forEach(x => {
+  ['tally', 'cash', 'recharge', 'menu'].forEach(x => {
     document.getElementById('tab-' + x).classList.toggle('hidden', x !== t);
     document.getElementById('nav-' + x).classList.toggle('active', x === t);
   });
@@ -1500,7 +1505,30 @@ async function submitForgotPin() {
     'অফলাইন অ্যাপ (APK) ডাউনলোড': 'Download App',
     'টালি-মেসেজ:': 'Ledger SMS:',
     'ইনবক্সে কোনো নতুন অফার বা নোটিশ নেই': 'No new offers or notices in inbox',
-    'ইনবক্সে কোনো অফার বা নোটিশ নেই': 'No offers or notices in inbox'
+    'ইনবক্সে কোনো অফার বা নোটিশ নেই': 'No offers or notices in inbox',
+        '👁️ টাকা লুকান': '👁️ Hide Balance',
+    '🙈 টাকা দেখান': '🙈 Show Balance',
+    'অফার চলছে! মোবাইল রিচার্জে হাজারে': 'Offer! Instant cashback on recharge:',
+    'ইনস্ট্যান্ট ক্যাশব্যাক বোনাস!': 'instant cashback bonus!',
+    'ℹ অফার কিনতে লাল দাম বাটনে ক্লিক করুন:': 'ℹ Tap the red price button to buy an offer:',
+    'মেয়াদ:': 'Validity:',
+    'দিন': 'Days',
+    'ঘণ্টা': 'Hours',
+    'জিবি': 'GB',
+    'আপনার Gmail অ্যাকাউন্ট লিখুন (যেমন: example@gmail.com):': 'Enter your Gmail account (e.g. example@gmail.com):',
+    'বর্তমান PIN দিন': 'Enter current PIN',
+    'নতুন ৪-৬ সংখ্যার PIN দিন': 'Enter new 4-6 digit PIN',
+    'PIN আপডেট করুন': 'Update PIN',
+    'স্টকে কোনো পণ্য যোগ করা নেই': 'No products added in stock yet',
+    'কোনো নোট লেখা নেই': 'No notes written yet',
+    'বাকি:': 'Due:',
+    '🔔 তাগাদা': '🔔 Remind',
+    'সর্বনিম্ন ২০ টাকা এবং সঠিক TrxID দিন!': 'Enter minimum 20 TK and a valid TrxID!',
+    'সঠিক মোবাইল নম্বর ও কমপক্ষে ৪ সংখ্যার PIN দিন!': 'Enter valid mobile number and at least 4-digit PIN!',
+    'ভুল PIN দিয়েছেন!': 'Incorrect PIN!',
+    'রিচার্জ অর্ডার সাবমিট হয়েছে! স্ট্যাটাস: Processing...': 'Recharge order submitted! Status: Processing...',
+    'ওয়ালেটে পর্যাপ্ত ব্যালেন্স নেই! আগে Add Money করুন।': 'Insufficient wallet balance! Please Add Money first.',
+    'রিকোয়েস্ট পাঠানো হয়েছে! অ্যাডমিন ভেরিফাই করলে': 'Request submitted! After admin verification,'
   };
 
   var dKeys = Object.keys(dMap).sort(function(a, b) { return b.length - a.length; });
